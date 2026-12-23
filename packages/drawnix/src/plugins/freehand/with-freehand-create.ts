@@ -43,7 +43,7 @@ export const withFreehandCreate = (board: PlaitBoard) => {
     if (lastContact?.clientX === event.clientX && lastContact.clientY === event.clientY) return;
     lastContact = event;
     const screen: Point = [event.clientX, event.clientY];
-    const filtered = stroke.moriBrush === 'classic'
+    const filtered = stroke.moriBrush === 'classic' && event.type !== 'pointerup'
       ? smoother?.process(screen, { timestamp: event.timeStamp, pressure: stroke.pressures ? event.pressure : undefined })
       : screen;
     if (!filtered) return;
@@ -85,10 +85,14 @@ export const withFreehandCreate = (board: PlaitBoard) => {
     generator.destroy();
     if (stroke && origin && release && !PlaitBoard.isReadonly(board)) {
       const points = stroke.points;
-      const close = leftStart &&
+      const writing = origin.pointerType === 'pen' && (!stroke.fill || stroke.fill === 'transparent' || stroke.fill === 'none');
+      const close = !writing && leftStart &&
         Math.hypot(release.clientX - origin.clientX, release.clientY - origin.clientY) < 8;
-      // The classic smoother already produced its endpoint. Appending a raw
-      // release after that would create a long, abrupt tail.
+      // A stationary lift duplicates the last raw sample. Correct the
+      // filtered endpoint in place rather than drawing a tiny extra hook.
+      if (writing && stroke.moriBrush === 'classic' && points.length > 1) {
+        points[points.length - 1] = position(release.clientX, release.clientY);
+      }
       if (close || stroke.moriBrush !== 'classic' || points.length === 1) {
         const end: Point = close ? [...points[0]] : position(release.clientX, release.clientY);
         if (!close && end[0] === points[0][0] && end[1] === points[0][1]) {
@@ -129,15 +133,16 @@ export const withFreehandCreate = (board: PlaitBoard) => {
           // The window handlers below also cover unavailable capture.
         }
       }
-      stroke = createFreehandElement(FreehandShape.feltTipPen, [position(event.clientX,event.clientY)], getFreehandDrawOptions(board));
       const classic = localStorage.getItem('mori-brush-engine') === 'classic';
-      stroke.moriDynamics = readDynamics(classic);
+      const precise = event.pointerType === 'pen' || event.pointerType === 'touch';
+      const options = getFreehandDrawOptions(board, precise && !classic);
+      stroke = createFreehandElement(FreehandShape.feltTipPen, [position(event.clientX,event.clientY)], options);
+      stroke.moriDynamics = readDynamics(classic, precise);
       if (classic) {
         stroke.moriBrush = 'classic';
         smoother = new FreehandSmoother({
           smoothing: stroke.moriDynamics.streamline, pressureSensitivity: 0.6,
-          // Coalesced pen positions can share a timestamp. Filter by distance.
-          ...(event.pointerType === 'pen' ? { samplingRate: 0 } : {}),
+          pen: event.pointerType === 'pen',
         });
         smoother.process([event.clientX,event.clientY], {timestamp:event.timeStamp});
       }

@@ -118,3 +118,38 @@ test('浏览器原生笔事件连续短划时捕获到画布，手掌接触不�
   await expect(host).toHaveAttribute('data-pen-captures', '12')
   await expect(page.locator('.element-host [data-pen-stroke]')).toHaveCount(12)
 })
+
+test('手写细笔保留短钩和真实终点，尊重用户防抖设置', async ({ page }) => {
+  await page.locator('.board-host-svg').evaluate(svg => {
+    for (const [i, mode] of ['excalidraw','classic','excalidraw'].entries()) {
+      localStorage.setItem('mori-brush-engine', mode)
+      if (i === 2) localStorage.setItem('mori-dynamics-excalidraw', JSON.stringify({ streamline: .78 }))
+      const samples = [[0,0],[5,-1],[11,-2],[15,-2],[10,1],[5,4]]
+      samples.forEach(([x,y], j) => {
+        const up = j === samples.length - 1
+        const event = new PointerEvent(up ? 'pointerup' : j ? 'pointermove' : 'pointerdown', {
+          bubbles: true, cancelable: true, pointerId: 150+i, pointerType: 'pen', isPrimary: true,
+          clientX: 400 + x, clientY: 340 + y + i*25, pressure: up ? 0 : .55,
+          buttons: up ? 0 : 1, button: up || !j ? 0 : -1,
+        })
+        Object.defineProperty(event,'timeStamp',{value: j*4})
+        svg.dispatchEvent(event)
+      })
+    }
+  })
+  const lines = await strokes(page)
+  expect(lines).toHaveLength(3)
+  expect(lines[0].moriDynamics.streamline).toBe(.2)
+  expect(lines[0].strokeWidth).toBe(1)
+  expect(lines[1].strokeWidth).toBe(2)
+  expect(lines[2].moriDynamics.streamline).toBe(.78)
+  const scale = (lines[0].points[3][0] - lines[0].points[0][0]) / 15
+  for (const line of lines) {
+    const end = line.points.at(-1)
+    expect((end[0] - line.points[0][0]) / scale).toBeCloseTo(5)
+    expect((end[1] - line.points[0][1]) / scale).toBeCloseTo(4)
+    expect(line.pressures.at(-1)).toBe(0)
+    expect(line.pressures).toHaveLength(line.points.length)
+    expect(Math.max(...line.points.map(([x]: number[]) => (x-line.points[0][0])/scale))).toBeGreaterThan(13)
+  }
+})

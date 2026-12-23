@@ -7,8 +7,11 @@ import { importCollections } from './Assets'
 import { isValidDrawnixData } from '../packages/drawnix/src/data/json'
 
 const db = localforage.createInstance({ name: 'MoriBoard', storeName: 'workspace' })
+export function loadStored() {
+  return db.getItem<Space>('workspace-v1')
+}
 export function load() {
-  return db.getItem<Space>('workspace-v1').then((value) => value ?? initial())
+  return loadStored().then((value) => value ?? initial())
 }
 export function store(space: Space) {
   return db.setItem('workspace-v1', space)
@@ -117,7 +120,14 @@ export async function importFile(file: File, space: Space): Promise<[Space, stri
     validateElements(data.elements)
     return [add({ ...page(title, data.elements), theme: data.theme }), '已在新画布打开 Drawnix 文件']
   }
+  return [await mergeBackup(data, space), '已合并备份，原有数据已保留']
+}
+
+// Both file imports and local protocol upgrades use the same validation and
+// ID remapping. A fresh HTTPS origin has no example boards to merge into.
+export async function mergeBackup(data: unknown, existing: Space | null): Promise<Space> {
   validateSpace(data)
+  const space = existing ?? { version: 1 as const, grid: data.grid, boards: [], notes: [] }
   const ids = new Map(data.boards.map((b: Paper) => [b.id, uid()]))
   const originals = originalsOf((data as Space & { originals?: unknown }).originals, ids)
   const boards = data.boards.map((b: Paper) => ({
@@ -127,13 +137,10 @@ export async function importFile(file: File, space: Space): Promise<[Space, stri
   }))
   const notes = data.notes.map((n) => ({ ...n, id: uid(), boardId: ids.get(n.boardId) || '' }))
   await importCollections((data as Space & { collections?: unknown }).collections, ids)
-  return [
-    {
-      ...space,
-      boards: [...boards, ...space.boards],
-      notes: [...notes, ...space.notes],
-      current: ids.get(data.current) ?? boards[0].id,
-    },
-    '已合并备份，原有数据已保留',
-  ]
+  return {
+    ...space,
+    boards: [...boards, ...space.boards],
+    notes: [...notes, ...space.notes],
+    current: ids.get(data.current) ?? boards[0].id,
+  }
 }

@@ -6,12 +6,14 @@ export type BrushDynamics = {
   thinning: number;
 };
 
-export function defaults(classic: boolean): BrushDynamics {
-  return { streamline: classic ? 0.7 : 0.5, smoothing: 0.5, thinning: classic ? 0.68 : 0.6 };
+// Excalidraw 9743fa54 uses a lower streamline for precise input. Persist
+// it on new strokes only, so older files keep their original appearance.
+export function defaults(classic: boolean, precise = false): BrushDynamics {
+  return { streamline: classic ? 0.7 : precise ? 0.2 : 0.5, smoothing: 0.5, thinning: classic ? 0.68 : 0.6 };
 }
 
-export function normalizeDynamics(classic: boolean, source?: Partial<BrushDynamics>): BrushDynamics {
-  const result = defaults(classic);
+export function normalizeDynamics(classic: boolean, source?: Partial<BrushDynamics>, precise = false): BrushDynamics {
+  const result = defaults(classic, precise);
   for (const key of Object.keys(result) as (keyof BrushDynamics)[]) {
     const value = source?.[key];
     if (typeof value === 'number' && Number.isFinite(value)) {
@@ -23,11 +25,11 @@ export function normalizeDynamics(classic: boolean, source?: Partial<BrushDynami
 
 const keyFor = (classic: boolean) => 'mori-dynamics-' + (classic ? 'classic' : 'excalidraw');
 
-export function readDynamics(classic: boolean): BrushDynamics {
+export function readDynamics(classic: boolean, precise = false): BrushDynamics {
   try {
-    return normalizeDynamics(classic, JSON.parse(localStorage.getItem(keyFor(classic)) || '{}'));
+    return normalizeDynamics(classic, JSON.parse(localStorage.getItem(keyFor(classic)) || '{}'), precise);
   } catch {
-    return defaults(classic);
+    return defaults(classic, precise);
   }
 }
 

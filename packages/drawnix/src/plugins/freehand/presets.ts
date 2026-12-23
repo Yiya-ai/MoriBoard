@@ -4,6 +4,14 @@ export const DEFAULT_FREEHAND_STROKE_WIDTH = 2;
 
 export const MIN_FREEHAND_STROKE_WIDTH = 1;
 
+// The variable Excalidraw nib expands by 4.25×. Match its medium preset
+// for precise input without changing the two markers or a chosen width.
+export function writingPreset(preset: FreehandDrawOptions, index: number, classic: boolean) {
+  if (classic || index !== 0 || preset.strokeWidth !== DEFAULT_FREEHAND_STROKE_WIDTH ||
+      localStorage.getItem('mori-explicit-fine-width') === '1') return preset;
+  return { ...preset, strokeWidth: 1 };
+}
+
 // Covers roughly 2x PPI displays (for example, 2K/16-inch) without changing
 // the default fine stroke.
 export const MAX_FREEHAND_STROKE_WIDTH = 24;

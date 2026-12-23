@@ -8,10 +8,11 @@ import { DEFAULT_FREEHAND_PRESETS, type FreehandDrawOptions } from '../packages/
 import './brush.css'
 
 export function useBrushMode() {
+  const [classic,setClassic] = useState(()=>localStorage.getItem('mori-brush-engine')==='classic')
   const [variable, setVariable] = useState(() => localStorage.getItem('mori-brush-pressure') !== 'constant')
   const [fill, setFill] = useState(() => localStorage.getItem('mori-brush-fill') || 'transparent')
   return {
-    variable, fill,
+    variable, fill, classic, setClassic,
     pressure(enabled: boolean) {
       localStorage.setItem('mori-brush-pressure', enabled ? 'variable' : 'constant')
       setVariable(enabled)
@@ -48,7 +49,7 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity}:{
 }) {
   const ref = useRef<SVGSVGElement>(null)
   useEffect(()=>{
-    const smoother = new FreehandSmoother({smoothing:dynamics.streamline, pressureSensitivity:0.6})
+    const smoother = new FreehandSmoother({smoothing:dynamics.streamline, pressureSensitivity:0.6, pen: navigator.maxTouchPoints > 0})
     const points: Point[] = []
     const pressures: number[] = []
     for (let i=0; i<=64; i++) {
@@ -74,13 +75,13 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity}:{
 
 export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
   const [open,setOpen] = useState(false)
-  const [classic,setClassic] = useState(()=>localStorage.getItem('mori-brush-engine')==='classic')
-  const [dynamics,setDynamics] = useState(()=>readDynamics(classic))
+  const {classic,setClassic} = mode
+  const [dynamics,setDynamics] = useState(()=>readDynamics(classic,tablet))
   const [opacity,setOpacity] = useState(()=>Number(localStorage.getItem('mori-brush-opacity')??100))
   function choose(value:boolean) {
     localStorage.setItem('mori-brush-engine',value?'classic':'excalidraw')
     setClassic(value)
-    setDynamics(readDynamics(value))
+    setDynamics(readDynamics(value,tablet))
   }
   function adjust(settings:BrushDynamics) {
     setDynamics(settings)
@@ -91,7 +92,8 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
     localStorage.setItem('mori-brush-opacity',String(value))
   }
   function reset() {
-    adjust(defaults(classic))
+    adjust(defaults(classic,tablet))
+    if (index === 0) localStorage.removeItem('mori-explicit-fine-width')
     mode.pressure(true)
     mode.background('transparent')
     alpha(100)
@@ -124,7 +126,10 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
         {fill!=='transparent' && <button type="button" onClick={()=>mode.background('transparent')}>清除填充</button>}
         <button type="button" onClick={reset} title="恢复当前风格、笔宽、压感、不透明度及透明背景">恢复默认</button>
       </div>
-      <Slider label="描边宽度" value={preset.strokeWidth} min={1} max={24} step={0.25} change={width}/>
+      <Slider label="描边宽度" value={preset.strokeWidth} min={1} max={24} step={0.25} change={value=>{
+        if (index === 0) localStorage.setItem('mori-explicit-fine-width','1')
+        width(value)
+      }}/>
       <Slider label="不透明度" value={opacity} change={alpha}/>
       <Slider label="防抖强度" value={Math.round(dynamics.streamline*100)}
         change={value=>adjust({...dynamics,streamline:value/100})}/>

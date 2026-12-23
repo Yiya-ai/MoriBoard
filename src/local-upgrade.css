@@ -1,0 +1,53 @@
+.local-upgrade {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  padding: max(22px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+  background: radial-gradient(#dad9ee 0.9px, transparent 1px) center / 20px 20px #f8f8fc;
+  color: #242436;
+  font: 15px/1.65 system-ui, sans-serif;
+}
+.local-upgrade section {
+  box-sizing: border-box;
+  width: min(100%, 490px);
+  margin: auto;
+  padding: clamp(22px, 6vw, 38px);
+  border: 1px solid #e6e5ef;
+  border-radius: 22px;
+  background: white;
+  box-shadow: 0 10px 35px #29295e0d;
+}
+.local-upgrade header, .local-upgrade footer, .local-upgrade .upgrade-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.local-upgrade header { font-weight: 600 }
+.local-upgrade h1 { font-size: 24px; margin: 24px 0 8px }
+.local-upgrade p { margin: 0 0 16px; color: #515166 }
+.local-upgrade .upgrade-warning { color: #8c4d06 }
+.local-upgrade .upgrade-note { font-size: 13px; color: #68687c; margin: 22px 0 16px }
+.local-upgrade button, .local-upgrade a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: #544bc4;
+  font: inherit;
+  cursor: pointer;
+}
+.local-upgrade button {
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #f0efff;
+  font-weight: 600;
+}
+.local-upgrade button.primary { color: white; background: #5950cd }
+.local-upgrade button:hover { filter: brightness(.95) }
+.local-upgrade button:disabled { opacity: .6; cursor: progress }
+.local-upgrade footer { justify-content: space-between; border-top: 1px solid #ececf3; padding-top: 8px }
+.local-upgrade a { text-decoration: none; font-size: 14px }
+.local-upgrade a:hover { text-decoration: underline }

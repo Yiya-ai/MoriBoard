@@ -18,6 +18,7 @@ export interface SmootherOptions {
   tiltSensitivity?: number;
   velocityThreshold?: number;
   samplingRate?: number;
+  pen?: boolean;
 }
 
 export class FreehandSmoother {
@@ -31,6 +32,7 @@ export class FreehandSmoother {
     tiltSensitivity: 0.3,
     velocityThreshold: 800,
     samplingRate: 5, // 降低采样间隔
+    pen: false,
   };
 
   private options: Required<SmootherOptions>;
@@ -52,6 +54,25 @@ export class FreehandSmoother {
       this.points.push(strokePoint);
       this.lastProcessedTime = timestamp;
       return point;
+    }
+
+    if (this.options.pen) {
+      // Work in screen pixels. Filter small tremors but bound the distance
+      // behind the nib so a fast turn cannot drag the previous line along.
+      const previous = this.points[0];
+      const distance = this.getDistance(previous.point, point);
+      if (distance < this.options.minDistance) return null;
+      const dt = Math.max(1, timestamp - previous.timestamp);
+      const speed = 1000 * distance / dt;
+      const strength = this.options.smoothing * (1 - this.options.pressureSensitivity * (data.pressure ?? 0));
+      const tau = 14 * strength / (1 + speed / this.options.velocityThreshold);
+      const lag = Math.min(tau / (dt + tau), 2 * strength / distance);
+      const filtered: Point = [
+        point[0] + lag * (previous.point[0] - point[0]),
+        point[1] + lag * (previous.point[1] - point[1]),
+      ];
+      this.points[0] = { point: filtered, timestamp };
+      return filtered;
     }
 
     // 采样率控制 - 确保不会卡住

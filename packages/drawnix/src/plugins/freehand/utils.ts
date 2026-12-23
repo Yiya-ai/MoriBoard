@@ -15,6 +15,7 @@ import {
   DEFAULT_FREEHAND_PRESETS,
   type FreehandDrawOptions,
   resolveFreehandDrawOptions,
+  writingPreset,
 } from './presets';
 import {
   DefaultDrawStyle,
@@ -35,7 +36,7 @@ export function getFreehandPointers() {
   return [FreehandShape.feltTipPen, FreehandShape.eraser];
 }
 
-export const getFreehandDrawOptions = (board: PlaitBoard) => {
+export const getFreehandDrawOptions = (board: PlaitBoard, precise = false) => {
   const appState = (board as PlaitBoard & { appState?: FreehandAppState }).appState;
   const activePresetIndex = appState?.toolState?.activeFreehandPresetIndex || 0;
   const activePreset =
@@ -43,7 +44,7 @@ export const getFreehandDrawOptions = (board: PlaitBoard) => {
     DEFAULT_FREEHAND_PRESETS[activePresetIndex] ||
     DEFAULT_FREEHAND_PRESETS[0];
 
-  return resolveFreehandDrawOptions(activePreset);
+  return resolveFreehandDrawOptions(precise ? writingPreset(activePreset, activePresetIndex, false) : activePreset);
 };
 
 export const createFreehandElement = (

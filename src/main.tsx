@@ -36,6 +36,7 @@ import {
 import { writeXmind } from './xmind'
 import { store, download, importFile, portableBackup } from './storage'
 import { Session, publish } from './session'
+import { LocalUpgrade } from './LocalUpgrade'
 import { NoteBody } from './NoteBody'
 import { Assets, exportCollections } from './Assets'
 import { Outline } from './Outline'
@@ -1072,4 +1073,7 @@ const route = location.hash
 window.addEventListener('hashchange', () => {
   if (route.startsWith('#room=') || location.hash.startsWith('#room=')) location.reload()
 })
-root.render(route.startsWith('#room=') ? <RoomEditor /> : <Session editor={App} />)
+root.render(
+  route.startsWith('#room=') ? <RoomEditor /> :
+    new URLSearchParams(location.search).get('upgrade') === '1' ? <LocalUpgrade /> : <Session editor={App} />,
+)

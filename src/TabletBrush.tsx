@@ -3,7 +3,7 @@ import type { PlaitBoard } from '@plait/core'
 import { ColorPicker } from '../packages/excalidraw/ui/ColorPicker'
 import { Island } from '../packages/excalidraw/ui/Island'
 import { BrushSettings, useBrushMode } from './brushSettings'
-import { DEFAULT_FREEHAND_PRESETS, type FreehandDrawOptions } from '../packages/drawnix/src/plugins/freehand/presets'
+import { DEFAULT_FREEHAND_PRESETS, writingPreset, type FreehandDrawOptions } from '../packages/drawnix/src/plugins/freehand/presets'
 
 type Props = {
   board: PlaitBoard
@@ -17,7 +17,8 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
   const [expanded,setExpanded] = useState(false)
   const mode = useBrushMode()
   const {variable,fill} = mode
-  const current = presets[index] || DEFAULT_FREEHAND_PRESETS[0]
+  const pens = presets.map((p,i)=>writingPreset(p,i,mode.classic))
+  const current = pens[index] || DEFAULT_FREEHAND_PRESETS[0]
   useEffect(()=>{
     if (!expanded) return
     function dismiss(e:PointerEvent) {
@@ -60,7 +61,7 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
     {expanded && <Island className="selected-shape-actions">
       <strong>笔触风格</strong>
       <button type="button" className="ex-close" aria-label="关闭画笔设置" onClick={()=>setExpanded(false)}>×</button>
-      <div className="brush-presets">{presets.map((preset,i)=>
+      <div className="brush-presets">{pens.map((preset,i)=>
         <button key={i} type="button" aria-pressed={i===index} aria-label={'画笔预设 '+(i+1)} onClick={()=>select(i)}>
           <span style={{background:preset.strokeColor}}/>{preset.strokeWidth} px
         </button>)}</div>
