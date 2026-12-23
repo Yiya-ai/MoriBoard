@@ -4,6 +4,7 @@ import Stack from '../stack';
 import { ToolButton } from '../tool-button';
 import { MindIcon, ShapeIcon, ExtraToolsIcon } from '../icons';
 import { IconButton } from './draw-toolbar/IconButton';
+import { ToolPopover } from './draw-toolbar/ToolPopover';
 import { LockButton } from './draw-toolbar/LockButton';
 import { folded, useToolbar } from './draw-toolbar/useToolbar';
 import { CanvasHints } from '../../../../../src/CanvasHints';
@@ -226,6 +227,14 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
           if (!tablet && appState.isMobile && button.pointer === PlaitPointerType.hand) {
             return null;
           }
+          if (tablet && (button.pointer === PlaitPointerType.selection || button.pointer === FreehandShape.feltTipPen)) {
+            return <ToolPopover key={index} pointer={button.pointer} current={current}
+              activate={pointer => {
+                setCreationMode(board, BoardCreationMode.drawing);
+                BoardTransforms.updatePointerType(board, pointer);
+                updateToolState(pointer === FreehandShape.feltTipPen ? { pointer, lastFreehandPointer: pointer } : { pointer });
+              }} />;
+          }
           if (button.key === PopupKey.freehand) {
             return (
               <Popover
@@ -382,7 +391,8 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
                 {insertNote && !simple && <IconButton icon={stickyNoteToolIcon} title="插入便签 — N"
                   className="insert-note" aria-label="插入便签" keyBindingLabel="N" onSelect={insertNote} />}
                 {tablet && !simple && <span className="App-toolbar__divider tablet-end" aria-hidden />}
-                <ExtraToolsButton current={current} tablet={tablet} simple={simple} folded={foldedLayout} locked={locked}
+                <ExtraToolsButton current={tablet && (current === 'shape' || current === 'lasso') ? undefined : current}
+                  tablet={tablet} simple={simple} folded={foldedLayout} locked={locked}
                   toggleLock={()=>setLocked(v=>!v)} onNote={insertNote}
                   showHand={simple || (!tablet && appState.isMobile)}
                   activate={pointer=>{

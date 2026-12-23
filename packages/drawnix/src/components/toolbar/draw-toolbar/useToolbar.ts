@@ -9,6 +9,10 @@ import { useDrawnix, type DrawnixPointerType, type DrawnixToolState } from '../.
 import { addImage } from '../../../utils/image';
 
 const keys: Record<string, DrawnixPointerType> = {
+  // Plait's letter bindings require board focus. After tapping a tablet
+  // flyout, focus may still be on a button. Respect already-handled events.
+  v: PlaitPointerType.selection,
+  p: FreehandShape.feltTipPen,
   '1': PlaitPointerType.selection,
   '2': BasicShapes.rectangle,
   '3': BasicShapes.diamond,

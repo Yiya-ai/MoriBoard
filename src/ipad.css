@@ -1,4 +1,30 @@
 .workspace .tablet-only {display:none}
+/* Excalidraw ToolPopover.scss, 9743fa54 (MIT). */
+.workspace .drawnix .tool-popover-content {
+  display:flex; gap:4px; padding:8px; border-radius:8px;
+  background:var(--island-bg-color,#fff); color:#1b1b1f;
+  box-shadow:var(--shadow-island,var(--shadow)); pointer-events:auto;
+}
+.workspace .drawnix .tool-popover-content .ToolIcon {
+  display:grid; place-items:center; width:36px; height:36px; margin:0;
+  border:0; padding:0; border-radius:8px; background:transparent; color:inherit;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation; cursor:pointer;
+}
+.workspace .drawnix .tool-popover-content .ToolIcon__icon {
+  display:grid; place-items:center; width:100%; height:100%; color:inherit;
+  background:transparent; border-radius:inherit;
+}
+.workspace .drawnix .tool-popover-content svg {width:17px;height:17px}
+.workspace.studio .drawnix .tool-popover-content .ToolIcon .ToolIcon__icon {background:transparent}
+.workspace.studio .drawnix .draw-toolbar [data-tool-group].ToolIcon--checked .ToolIcon__icon,
+.workspace .drawnix .tool-popover-content .ToolIcon--checked {background:#e0dfff;color:#030064}
+.workspace .drawnix .tool-popover-content .ToolIcon:focus-visible {outline:2px solid #6965db}
+.workspace .drawnix .selection-pointer.ToolIcon--checked svg {fill:currentColor}
+.workspace:is(.dark,.starry) .drawnix .tool-popover-content {background:#292934;color:#eee}
+.workspace:is(.dark,.starry) .drawnix .tool-popover-content .ToolIcon--checked {background:#49476e;color:#e0dfff}
+.workspace:has(.tool-popover-content) .gesture-options,
+.workspace.studio .drawnix:has(.tool-popover-content) .draw-toolbar .HintViewer {visibility:hidden}
+
 .brush-engine,.brush-presets {
   display:flex;align-items:center;gap:3px;padding:3px;border-radius:9px;background:#f1f0f7;
 }

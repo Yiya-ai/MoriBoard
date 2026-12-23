@@ -9,6 +9,7 @@ import {paintRegion} from './bucketFill'
 import {clipPolygon,intersect,corners,visibleAt} from './frameGeometry'
 import {SelectionPanel} from './SelectionPanel'
 import {useToolIndicator} from './toolIndicator'
+import {useTabletProperties} from './TabletProperties'
 import type {Texture} from '../packages/react-board/src/ink'
 import './gestureTools.css'
 
@@ -17,6 +18,9 @@ const tools=new WeakMap<PlaitBoard,(kind?:Kind)=>void>()
 const hints={lasso:'圈住要选择的对象',bucket:'点按图形或线段围成的区域',shape:'绘制矩形、圆形、菱形、线条和箭头'}
 type Paint={fill:string;moriFill:Texture;opacity:number}
 const initialPaint:Paint={fill:'#ffec99',moriFill:'solid',opacity:1}
+export function stopGesture(board:PlaitBoard){
+  tools.get(board)?.()
+}
 export function startGesture(board:PlaitBoard,kind:Kind){
   if(PlaitBoard.isReadonly(board))return
   BoardTransforms.updatePointerType(board,PlaitPointerType.selection)
@@ -54,6 +58,7 @@ function paint(board:PlaitBoard,p:Point,style:Paint){
 
 export function GestureOverlay({board}:{board:PlaitBoard}){
   const [kind,setKind]=useState<Kind>()
+  const tablet=useTabletProperties()
   useToolIndicator(board,kind)
   const [paintStyle,setPaintStyle]=useState(initialPaint)
   const [style,setStyle]=useState<Partial<PlaitElement>>({strokeColor:'#1e1e1e',strokeWidth:2,fill:'#00000000',moriInk:'ink'})
@@ -63,6 +68,9 @@ export function GestureOverlay({board}:{board:PlaitBoard}){
   function reset(){
     stroke.current=undefined
     path.current?.removeAttribute('points')
+  }
+  function cancelContact(e:PointerEvent){
+    if(stroke.current?.id===e.pointerId)reset()
   }
   function switchTool(next?:Kind){
     reset()
@@ -77,7 +85,7 @@ export function GestureOverlay({board}:{board:PlaitBoard}){
       if(e.key==='Escape'||(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length===1&&!['g','s'].includes(e.key.toLowerCase())))switchTool()
     }
     function outside(e:globalThis.PointerEvent){
-      if(!(e.target as Element)?.closest('.gesture-layer,.excalidraw-eye-dropper-backdrop'))switchTool()
+      if(!(e.target as Element)?.closest('.gesture-layer,.excalidraw-eye-dropper-backdrop,[data-tool-group],.tool-popover-content'))switchTool()
     }
     window.addEventListener('keydown',key,true)
     window.addEventListener('pointerdown',outside,true)
@@ -129,18 +137,20 @@ export function GestureOverlay({board}:{board:PlaitBoard}){
       const polygon=points.map(world)
       const selected=board.children.filter(el=>contained(board,el,polygon))
       if(selected.length)Transforms.addSelectionWithTemporaryElements(board,selected)
+      else if(tablet)return
     }else{
       const el=createRecognized(points,world,e.altKey?undefined:board)
       if(!el)return setHint('未识别，请再画一次')
       Object.assign(el,style)
       if(el.type!=='geometry')el.fill='#00000000'
       Transforms.insertNode(board,el,[board.children.length])
+      if(tablet)return
       Transforms.addSelectionWithTemporaryElements(board,[el])
     }
     switchTool()
   }
   return <div className="gesture-layer plait-board-attached" data-tool={kind} onPointerDown={down}
-    onPointerMove={move} onPointerUp={finish} onPointerCancel={reset} onLostPointerCapture={reset}>
+    onPointerMove={move} onPointerUp={finish} onPointerCancel={cancelContact} onLostPointerCapture={cancelContact}>
     <svg width="100%" height="100%"><polyline ref={path} strokeWidth={kind==='lasso'?1.5:style.strokeWidth??2}
       strokeLinecap="round" strokeLinejoin="round"
       stroke={kind==='lasso'?'#6965db':style.strokeColor} strokeDasharray={kind==='lasso'?'5 4':undefined}
