@@ -1,0 +1,33 @@
+.workspace.studio .mori-ui .pane.maps {
+  width:356px;left:max(var(--edge),env(safe-area-inset-left));top:max(72px,env(safe-area-inset-top));
+  max-height:calc(100dvh - 90px - env(safe-area-inset-bottom))
+}
+.map-files {padding:2px 5px 6px;font-size:13px}
+.map-tabs,.map-destinations,.map-links {display:flex;gap:5px}
+.map-tabs {background:#f2f2f7;border-radius:9px;padding:4px;margin:0 0 14px}
+.map-files .map-tabs button,.map-destinations button,.map-links button {flex:1;justify-content:center;min-height:36px;font-size:13px}
+.map-files .map-tabs button {color:#595970}
+.map-files .map-tabs button[aria-pressed=true] {background:white;color:#4843b5;box-shadow:0 1px 4px #0001}
+.map-files .map-choose {width:100%;display:flex;gap:8px;justify-content:center;min-height:52px;background:#f4f3ff;color:#4843b5;border:1px dashed #c8c6fa}
+.map-files p {padding:0 2px;line-height:1.65}
+.map-files label {display:block;font-weight:500;margin:12px 0 6px}
+.map-files :is(select,textarea) {font:inherit;width:100%;margin:7px 0 0;padding:10px;background:#f7f7fb;color:#343449;line-height:1.55;resize:vertical;border:1px solid #e6e6ee;border-radius:8px}
+.map-files .wide {justify-content:center;background:#eeeeff;color:#4441a4}
+.map-files .map-error {color:#c13444}
+.map-preview {padding:12px 0 0;border-top:var(--rim)}
+.map-preview div {display:flex;align-items:center;justify-content:space-between}
+.map-preview :is(strong,li,small) {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.map-preview small,.map-preview span {color:#76778e;font-size:12px}
+.map-preview ul {padding:4px 8px;list-style:none;border-left:2px solid #b9b6fc}
+.map-preview li+li {margin-top:7px}
+.map-formats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.map-files .map-formats button {width:100%;min-height:55px;gap:9px;font-size:13px;text-align:left;border:var(--rim)}
+.map-formats span {line-height:1.5}
+.map-formats button:hover,.map-formats button:focus-visible {background:#f0efff}
+.map-formats button svg,.map-links svg {color:#6965db}
+.map-formats button small {display:block;font-size:12px;color:#6b6b80}
+.map-links {margin:6px 0 0;padding-top:6px;border-top:var(--rim)}
+.map-links button {gap:6px}
+@media(pointer:coarse) {
+  .map-files .map-tabs button,.map-destinations button,.map-formats button,.map-links button {min-height:42px}
+}

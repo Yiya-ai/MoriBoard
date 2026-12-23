@@ -1,0 +1,61 @@
+.tablet-brush .quick-ink {
+  --bar-top:calc(68px + env(safe-area-inset-top));
+  position:fixed;top:var(--bar-top);left:50%;transform:translateX(-50%);
+  color:var(--ink);font-size:13px;
+}
+.workspace.room .tablet-brush .quick-ink {--bar-top:calc(134px + env(safe-area-inset-top))}
+.workspace .drawnix:has(.quick-ink) .draw-toolbar .HintViewer {visibility:hidden}
+.workspace .tablet-brush:has(.compact-shape-actions .ex-color-popup) .quick-ink,
+.workspace:has(.gesture-layer,.frame-create) .quick-ink {display:none}
+/* Leave Drawnix's compact pen/recognition switch anchored to its trigger.
+   The strip is still immediately usable while this first popover is open. */
+.workspace .drawnix:has(.tool-popover-content) .quick-ink {top:calc(var(--bar-top) + 62px)}
+.quick-ink-strip,.quick-ink-edit {
+  background:var(--panel-bg);border-radius:10px;
+  box-shadow:0 0 0 1px #0000000c,0 2px 5px #00000006,0 7px 16px #0000000d;
+}
+.quick-ink-strip {display:flex;align-items:center;gap:2px;padding:4px}
+.quick-ink-strip>i {width:1px;height:24px;margin:0 4px;background:var(--edge-color)}
+.quick-ink-strip button,.quick-ink-edit :is(header,footer,.ink-choices) button {
+  display:flex;align-items:center;justify-content:center;min-height:38px;gap:6px;border:0;
+  background:none;color:inherit;padding:0;border-radius:8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.quick-ink-strip button {width:38px}
+.quick-ink-strip button>* {pointer-events:none}
+.quick-ink-strip button:active,.quick-ink-edit .ink-choices button:active {background:var(--surface)}
+.quick-ink-strip button:is([aria-pressed=true],[aria-expanded=true]),.quick-ink-edit .ink-choices button[aria-pressed=true] {
+  background:var(--active);color:#030064;
+}
+.quick-ink button:focus-visible {outline:2px solid var(--primary);outline-offset:-2px}
+.quick-ink-strip .ink-swatch {
+  width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002;
+}
+.quick-ink-strip button[aria-pressed=true]:has(.ink-swatch) {background:none}
+.quick-ink-strip button[aria-pressed=true] .ink-swatch {outline:2px solid var(--primary);outline-offset:2px}
+.quick-ink-strip .ink-width {flex-direction:column;gap:0;font-variant-numeric:tabular-nums}
+.quick-ink-strip small {font:10px/1.25 system-ui}
+.quick-ink-edit {
+  position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  width:284px;padding:8px 14px;max-height:calc(100dvh - var(--bar-top) - 128px - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain;
+}
+.quick-ink-edit header,.quick-ink-edit footer {display:flex;align-items:center;justify-content:space-between}
+.quick-ink-edit :is(header,footer) button {color:var(--primary);padding:0 4px}
+.quick-ink-edit footer {justify-content:center;border-top:1px solid var(--edge-color);margin-top:9px;padding-top:3px}
+.quick-ink-edit p {margin:2px 0 10px;color:inherit;opacity:.7;font-size:12px}
+.quick-ink-edit .ink-choices {display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.quick-ink-edit .ink-choices button {background:var(--surface);justify-content:flex-start;padding:0 8px;font-size:12px}
+.quick-ink-edit > label {padding:6px}
+.quick-ink-edit input[type=range] {display:block;accent-color:var(--primary);height:36px;width:100%;margin:4px 0 0}
+.quick-ink-edit legend {display:none}
+.quick-ink-edit .ex-colors .ex-color-popup {
+  background:none;box-shadow:none;border:0;width:100%;padding:4px;max-height:none;overflow:visible;
+}
+.quick-ink-edit .ex-palette-tabs {margin-right:0}
+.quick-ink-edit .color-picker__button {touch-action:pan-y}
+.workspace:is(.dark,.starry) .quick-ink-edit :is(header,footer) button {color:#bcb8ff}
+@media(max-width:750px) {
+  .quick-ink-strip {gap:1px}
+  .quick-ink-strip button {width:36px}
+  .quick-ink-strip>i {margin:0 2px}
+}

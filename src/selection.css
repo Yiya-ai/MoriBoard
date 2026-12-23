@@ -79,7 +79,8 @@
   display:flex;align-items:center;justify-content:center;gap:4px;
   width:100%;font-size:12px;white-space:nowrap;
 }
-.ex-style-transfer svg {width:16px;height:16px}
+.ex-properties .ex-option.text-container-action {display:flex;justify-content:center;gap:6px;width:100%;min-height:var(--button-size)}
+.ex-properties .text-container-action svg,.ex-style-transfer svg {width:16px;height:16px}
 .ex-style-transfer button:disabled {opacity:.45;cursor:default}
 @media(pointer:coarse){.ex-properties .ex-style-transfer .ex-option{min-height:44px}}
 .ex-properties button:focus-visible, .ex-properties input:focus-visible {outline:2px solid var(--primary);outline-offset:2px}

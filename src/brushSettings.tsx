@@ -6,6 +6,7 @@ import { FreehandShape, type Freehand } from '../packages/drawnix/src/plugins/fr
 import { defaults, readDynamics, saveDynamics, type BrushDynamics } from '../packages/drawnix/src/plugins/freehand/dynamics'
 import { DEFAULT_FREEHAND_PRESETS, type FreehandDrawOptions } from '../packages/drawnix/src/plugins/freehand/presets'
 import { isNib, nibDefaults, nibLabel, nibs, readNib, type Nib, type NibSettings } from '../packages/drawnix/src/plugins/freehand/nibs'
+import { hasTouchInput } from '../packages/react-board/src/touch'
 import './brush.css'
 
 export function useBrushMode() {
@@ -73,7 +74,7 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink}:{
 }) {
   const ref = useRef<SVGSVGElement>(null)
   useEffect(()=>{
-    const smoother = new FreehandSmoother({smoothing:dynamics.streamline, pressureSensitivity:0.6, pen: navigator.maxTouchPoints > 0})
+    const smoother = new FreehandSmoother({smoothing:dynamics.streamline, pressureSensitivity:0.6, pen: hasTouchInput()})
     const points: Point[] = []
     const pressures: number[] = []
     for (let i=0; i<=64; i++) {
@@ -98,7 +99,7 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink}:{
   return <svg ref={ref} aria-label="笔迹预览" role="img" viewBox="0 0 214 60" style={{opacity:opacity/100}}/>
 }
 
-const nibIcons: Record<Nib,string> = {
+export const nibIcons: Record<Nib,string> = {
   ballpoint:'M8 3h8v12l-4 6-4-6ZM8 14h8M12 19v3',
   fountain:'M8 3h8l3 9-7 10-7-10ZM12 21v-8M12 13a1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0 3Z',
   brush:'M9 2h6v6H9zM9 8c-8 10 3 14 7 14-4-4 6-7-1-14ZM9 5h6',

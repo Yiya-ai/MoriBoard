@@ -19,6 +19,7 @@ import { createMindElement, MindElementShape, type MindElement, PlaitMind } from
 import { MindLayoutType } from '@plait/layouts'
 import { Node } from 'slate'
 import type { Topic } from './xmind'
+import { asOutline } from './mindFormats'
 import { postcard, arrow, shine, swash, flight } from './postcard'
 
 export type Scene = { children: PlaitElement[]; viewport?: Viewport; theme?: PlaitTheme }
@@ -29,7 +30,7 @@ export type Paper = Scene & {
   id: string
   title: string
   updated: number
-  source?: { kind: 'xmind' | 'excalidraw'; blob: Blob }
+  source?: { kind: 'excalidraw' | import('./mindFormats').MapExtension; blob: Blob | ArrayBuffer }
 }
 export type Note = {
   id: string
@@ -78,27 +79,35 @@ export function buildMind(root: Topic, point: Point = [-80, -26]): PlaitMind {
       color: depth === 0 ? '#ffffff' : depth === 1 ? ink : '#343547',
       bold: depth < 2,
     })
+    if (topic.note) Object.assign(node.data,{moriNote:topic.note})
+    if (topic.collapsed && topic.children.length) node.isCollapsed = true
+    const symbols = [
+      topic.priority && '①②③'[topic.priority-1],
+      topic.done !== undefined && (topic.done?'✅':'☐'),
+    ]
+    const emojis = symbols.flatMap(name=>typeof name==='string' ? [{name}] : [])
+    if (emojis.length) node.data.emojis = emojis
     node.children = topic.children.map((child, i) => branch(child, depth + 1, depth === 0 ? i : index))
     return node
   }
   return { ...branch(root), type: 'mind', points: [point] }
 }
 export function getTopics(elements: PlaitElement[]): Topic[] {
-  const topic = (e: MindElement): Topic => ({
-    title: Node.string(e.data.topic),
-    children: e.children.map(topic),
-  })
+  const topic = (e: MindElement): Topic => {
+    const note = (e.data as {moriNote?:string}).moriNote
+    const icons = e.data.emojis?.map(item=>item.name) ?? []
+    const priority = ['①','②','③'].findIndex(symbol=>icons.includes(symbol)) + 1
+    return {
+      title: Node.string(e.data.topic), children: e.children.map(topic),
+      ...(note && { note }), ...(priority && { priority }),
+      ...(e.isCollapsed && { collapsed:true }),
+      ...((icons.includes('☐') || icons.includes('✅')) && { done:icons.includes('✅') }),
+    }
+  }
   return elements.filter(PlaitMind.isMind).map(topic)
 }
 export function markdown(roots: Topic[], level = 0): string {
-  return roots
-    .map(
-      (t) =>
-        (level ? '  '.repeat(level - 1) + '- ' : '# ') +
-        t.title.replace(/\n/g, ' ') +
-        (t.children.length ? '\n' + markdown(t.children, level + 1) : ''),
-    )
-    .join('\n')
+  return asOutline(roots,true,level)
 }
 const tree = (title: string, sections: string[][]): Topic => ({
   title,

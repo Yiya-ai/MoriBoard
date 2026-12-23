@@ -36,7 +36,10 @@ import {
   type Note,
 } from './scene'
 import { writeXmind } from './xmind'
-import { store, download, importFile, portableBackup } from './storage'
+import { store, download, importFile, mapElements, portableBackup } from './storage'
+import { MapFiles } from './MapFiles'
+import { originalBlob } from './originals'
+import { CommandMenu } from './CommandMenu'
 import { Session, publish } from './session'
 import { LocalUpgrade } from './LocalUpgrade'
 import { NoteBody } from './NoteBody'
@@ -52,8 +55,11 @@ import './tablet.css'
 import './ipad.css'
 
 import { fitTablet } from './fitTablet'
+import { hasTouchInput } from '../packages/react-board/src/touch'
 type Panel =
   | 'projects'
+  | 'maps'
+  | 'commands'
   | 'find'
   | 'export'
   | 'help'
@@ -93,13 +99,17 @@ const themes = [
   ['starry', '星空', '#244372'],
 ]
 const shortcuts = [
-  ['专注模式', 'Ctrl Shift F'],
+  ['命令面板', 'Ctrl /'],
+  ['打开文件', 'Ctrl O'],
+  ['水平 / 垂直翻转', 'Shift H / V'],
+  ['专注模式', 'Alt Z / Ctrl Shift F'],
+  ['切换网格', "Ctrl '"],
   ['只读浏览', 'Alt R'],
   ['画布统计', 'Alt /'],
   ['对象吸附', 'Alt S'],
   ['版本历史', 'Alt H'],
   ['导图大纲', 'Alt O'],
-  ['移动画布', '空格 + 拖动'],
+  ['移动画布', '空格或鼠标中键 + 拖动'],
   ['选择 / 抓手', 'V / H'],
   ['思维导图 / 文本', 'M / T'],
   ['同级 / 子主题', 'Enter / Tab'],
@@ -143,11 +153,16 @@ function App({ start }: { start: Space }) {
   const mountedPaper = useRef('')
   const [destination, setDestination] = useState<{paper:string; element:string} | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const [mapTab,setMapTab] = useState<'open'|'save'>('open')
+  function mapFiles(tab:'open'|'save') {
+    setMapTab(tab)
+    setPanel('maps')
+  }
   const root = useRef<HTMLDivElement>(null)
   const latest = useRef(start)
   const connectInk = useInkDefaults(latest)
   useEffect(() => {
-    if (!navigator.maxTouchPoints) return
+    if (!hasTouchInput()) return
     let size = innerWidth
     let timer = 0
     const rotate = () => {
@@ -337,13 +352,28 @@ function App({ start }: { start: Space }) {
         if (!(e.target as Element)?.closest('input,select,textarea') && !['Tab','Enter',' '].includes(e.key)) e.stopPropagation()
         return
       }
+      const mod=e.ctrlKey || e.metaKey
+      if (!(e.target as Element)?.closest('textarea,[contenteditable=true],input,select') &&
+          !document.querySelector('[aria-modal=true],.frame-create,.gesture-layer,.ex-color-popup') &&
+          ((mod && !e.altKey && ((!e.shiftKey && ['Slash','KeyO','Quote'].includes(e.code)) ||
+            (e.shiftKey && e.code==='KeyP'))) || (e.altKey && !mod && !e.shiftKey && e.code==='KeyZ'))) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if(e.repeat) return
+        setLaser(false)
+        if(e.code==='KeyO') input.current?.click()
+        else if(e.code==='Quote') commit({...latest.current,grid:!latest.current.grid})
+        else if(e.code==='KeyZ') {setPanel(null);setZen(v=>!v)}
+        else {setZen(false);setPanel(p=>p==='commands'?null:'commands')}
+        return
+      }
       if ((e.metaKey||e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase()==='f' &&
           !(e.target as Element)?.closest('textarea,[contenteditable=true],input:not(.canvas-find input),[role=dialog]')) {
         e.preventDefault()
         find()
         return
       }
-      if (e.key === 'Escape' && !(e.target as Element)?.closest('.outline-row input')) {
+      if (e.key === 'Escape' && !(e.target as Element)?.closest('.outline-row input,.mind-details textarea')) {
         setGuide(false)
         setPanel(null)
         setZen(false)
@@ -535,7 +565,7 @@ function App({ start }: { start: Space }) {
       }
       if (kind === 'drawnix') download(current.title + '.drawnix', serializeAsJSON(b))
       if (kind === 'source' && current.source)
-        download(current.title + '.原始.' + current.source.kind, current.source.blob)
+        download(current.title + '.原始.' + current.source.kind, originalBlob(current.source.blob))
       if (kind === 'mori') {
         const collections = await exportCollections(space.boards.map((b) => b.id))
         const { data, omitted } = await portableBackup(space, collections)
@@ -598,7 +628,7 @@ function App({ start }: { start: Space }) {
           return
         }
         const file = e.dataTransfer.files[0]
-        if (file && /\.(drawnix|json|excalidraw|md|markdown|xmind)$/i.test(file.name)) {
+        if (file && /\.(drawnix|json|excalidraw|md|markdown|xmind|opml|mm|mmap|smm|km|txt)$/i.test(file.name)) {
           e.preventDefault()
           e.stopPropagation()
           void openFile(file)
@@ -669,7 +699,7 @@ function App({ start }: { start: Space }) {
         className="mori-ui plait-board-attached"
         onKeyDown={(e) => {
           e.stopPropagation()
-          if (e.key === 'Escape' && !(e.target as Element).closest('.outline-row input')) setPanel(null)
+          if (e.key === 'Escape' && !(e.target as Element).closest('.outline-row input,.mind-details textarea')) setPanel(null)
         }}
         onKeyUp={(e) => e.stopPropagation()}
       >
@@ -785,7 +815,7 @@ function App({ start }: { start: Space }) {
           hidden
           ref={input}
           type="file"
-          accept=".xmind,.excalidraw,.drawnix,.json,.md,.markdown"
+          accept=".xmind,.excalidraw,.drawnix,.json,.md,.markdown,.opml,.mm,.mmap,.smm,.km,.txt"
           onChange={(e) => {
             const f = e.target.files?.[0]
             e.target.value = ''
@@ -809,6 +839,8 @@ function App({ start }: { start: Space }) {
                 {
                   {
                     history: '版本历史',
+                    commands: '命令面板',
+                    maps: '思维导图文件',
                     outline: '导图大纲',
                     room: '实时协作',
                     assets: '素材与演示',
@@ -835,9 +867,53 @@ function App({ start }: { start: Space }) {
             {panel === 'assets' && board.current && (
               <Assets board={board.current} paper={current} close={() => setPanel(null)} toast={toast} />
             )}
-            {panel === 'outline' && board.current && (
+            {panel === 'commands' && board.current && <CommandMenu board={board.current}
+              close={()=>setPanel(null)} commands={[
+                ['打开文件','Ctrl O',()=>input.current?.click()],
+                ['保存可编辑画布','Ctrl S',()=>void exportFile('drawnix')],
+                ['新建画布','',()=>setPanel('templates')],
+                ['导入思维导图','',()=>mapFiles('open')],
+                ['导出思维导图','',()=>mapFiles('save'),!hasMaps],
+                ['导图大纲','Alt O',()=>setPanel('outline')],
+                ['查找画布文字','Ctrl F',find],
+                ['导出图片与文件','',()=>setPanel('export')],
+                ['版本历史','Alt H',()=>setPanel('history')],
+                ['知识库','Ctrl K',()=>setPanel('library')],
+                ['实时协作','',()=>setPanel('room')],
+                ['素材与演示','',()=>setPanel('assets')],
+                ['激光笔','K',toggleLaser],
+                ['只读浏览','Alt R',toggleView],
+                ['画布统计','Alt /',toggleStats],
+                ['对象吸附','Alt S',toggleSnap],
+                ['切换网格',"Ctrl '",()=>commit({...space,grid:!space.grid})],
+                ['专注模式','Alt Z',()=>setZen(true)],
+                ['缩略图','',toggleMap],
+                ['画布主题','',()=>setPanel('theme')],
+                ['图形风格','',()=>setPanel('ink')],
+                ['快捷键与帮助','',()=>setPanel('help')],
+              ]}/>}
+            {panel === 'maps' && <MapFiles initial={mapTab} title={current.title} topics={getTopics(current.children)}
+              complete={()=>setPanel(null)}
+              apply={({title,roots,source},append)=>{
+                const elements=mapElements(roots)
+                if (append) {
+                  if (!board.current || board.current.options.readonly) throw Error('请先退出只读浏览')
+                  insert(board.current,elements)
+                } else {
+                  const next={...page(title,elements),source}
+                  const now=latest.current
+                  commit({...now,current:next.id,boards:[next,...now.boards]})
+                }
+                setPanel(null)
+                toast(append?'已将导图插入当前画布':'已在新画布导入可编辑思维导图')
+              }}/>}
+            {panel === 'outline' && board.current && <>
               <Outline board={board.current} paper={current} toast={toast} />
-            )}
+              <div className="map-links">
+                <button onClick={()=>mapFiles('open')}><Icon name="upload" size={16}/>导入导图</button>
+                <button disabled={!hasMaps} onClick={()=>mapFiles('save')}><Icon name="export" size={16}/>导出导图</button>
+              </div>
+            </>}
             {panel === 'history' && <History paper={current} restore={restore} toast={toast} />}
             {panel === 'projects' && (
               <>
@@ -846,6 +922,8 @@ function App({ start }: { start: Space }) {
                   新建画布
                 </button>
                 <ToolbarMode/>
+                <Action icon="more" onClick={()=>setPanel('commands')} hint="Ctrl /">命令面板</Action>
+                <Action icon="mind" onClick={()=>mapFiles('open')}>导入思维导图</Action>
                 <Action icon="search" onClick={find} hint="Ctrl F">查找画布文字</Action>
                 <Action icon="eye" onClick={toggleView} hint="Alt R">只读浏览</Action>
                 <Action icon="table" onClick={toggleStats} hint="Alt /">{stats ? '隐藏画布统计' : '画布统计'}</Action>
@@ -900,7 +978,7 @@ function App({ start }: { start: Space }) {
                 <Action icon="upload" onClick={() => input.current?.click()}>
                   导入文件或备份
                 </Action>
-                <p>支持拖入 Drawnix、Excalidraw、XMind、Markdown 和森屿 JSON。</p>
+                <p>可以拖入白板、导图或备份。普通 Markdown 文件进入知识库，转成导图请选「导入思维导图」。</p>
                 <hr />
                 <Action icon="trash" onClick={remove}>
                   删除当前画布
@@ -992,7 +1070,8 @@ function App({ start }: { start: Space }) {
                 <Action icon="outline" hint=".md" disabled={!hasMaps} onClick={() => exportFile('md')}>
                   Markdown 大纲
                 </Action>
-                <p>{hasMaps ? '仅保留导图的主题文字与层级。' : '插入思维导图后可导出大纲。'}</p>
+                <Action icon="files" disabled={!hasMaps} onClick={()=>mapFiles('save')}>更多导图格式</Action>
+                <p>{hasMaps ? '可选择单张或全部导图，支持 FreeMind、OPML、思绪等格式。' : '插入思维导图后可导出大纲。'}</p>
                 <hr />
                 <Action icon="download" hint=".json" onClick={() => exportFile('mori')}>
                   备份全部画布和笔记

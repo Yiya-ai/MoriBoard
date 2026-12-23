@@ -1,7 +1,9 @@
 import localforage from 'localforage'
+import { originalBlob, savePapers } from './originals'
 import { initial, type Space, type Paper, page, uid, buildMind } from './scene'
 import { fromExcalidraw } from './excalidraw'
-import { readXmind } from './xmind'
+import type { Topic } from './xmind'
+import { isMapJSON, jsonTopics, mapExtension, mapExtensions, readMap, type MapExtension } from './mindFormats'
 import { validateSpace, validateElements } from './validate'
 import { importCollections } from './Assets'
 import { isValidDrawnixData } from '../packages/drawnix/src/data/json'
@@ -14,7 +16,7 @@ export function load() {
   return loadStored().then((value) => value ?? initial())
 }
 export function store(space: Space) {
-  return db.setItem('workspace-v1', space)
+  return savePapers(space.boards,boards=>db.setItem('workspace-v1',{...space,boards}))
 }
 export function download(name: string, data: string | Blob) {
   const blob = typeof data === 'string' ? new Blob([data], { type: 'text/plain;charset=utf-8' }) : data
@@ -43,10 +45,14 @@ export async function portableBackup(space: Space, collections: unknown) {
   const originals: { id: string; kind: string; data: string }[] = []
   const files = space.boards.filter((b) => b.source)
   if (!files.length) return { data: JSON.stringify(base), omitted: false }
-  if (size + files.reduce((len, b) => len + Math.ceil(b.source!.blob.size / 3) * 4 + 320, 0) > maxBackup)
+  const total=files.reduce((len,b)=>{
+    const data=b.source!.blob
+    return len+Math.ceil((data instanceof Blob ? data.size : data.byteLength)/3)*4+320
+  },size)
+  if (total > maxBackup)
     return { data: JSON.stringify(base), omitted: true }
   for (const b of files)
-    originals.push({ id: b.id, kind: b.source!.kind, data: await encode(b.source!.blob) })
+    originals.push({ id: b.id, kind: b.source!.kind, data: await encode(originalBlob(b.source!.blob)) })
   return { data: JSON.stringify({ ...base, originals }), omitted: false }
 }
 function originalsOf(raw: unknown, ids: Map<string, string>) {
@@ -59,7 +65,7 @@ function originalsOf(raw: unknown, ids: Map<string, string>) {
       !file ||
       !ids.has(file.id) ||
       result.has(file.id) ||
-      !['xmind', 'excalidraw'].includes(file.kind) ||
+      ![...mapExtensions, 'excalidraw'].includes(file.kind) ||
       typeof file.data !== 'string' ||
       !file.data
     )
@@ -75,6 +81,19 @@ function originalsOf(raw: unknown, ids: Map<string, string>) {
   }
   return result
 }
+export function mapElements(roots:Topic[]) {
+  let y=0
+  const height=(t:Topic):number=>Math.max(65,t.children.reduce((sum,child)=>sum+height(child),0))
+  const elements=roots.map(root=>{
+    const size=height(root)
+    const node=buildMind(root,[0,y+size/2])
+    y+=size+120
+    return node
+  })
+  validateElements(elements)
+  return elements
+}
+
 export async function importFile(file: File, space: Space): Promise<[Space, string]> {
   const title = file.name.replace(/\.[^.]+$/, '') || '导入的画布'
   const add = (paper: Paper): Space => ({ ...space, current: paper.id, boards: [paper, ...space.boards] })
@@ -85,26 +104,12 @@ export async function importFile(file: File, space: Space): Promise<[Space, stri
     const note = { id: uid(), title, body, modified: Date.now(), boardId: space.current }
     return [{ ...space, notes: [note, ...space.notes] }, '已将 Markdown 导入知识库']
   }
-  if (/\.xmind$/i.test(file.name)) {
-    const roots = await readXmind(file)
-    let y = 0
-    const height = (t: (typeof roots)[number]): number =>
-      Math.max(
-        65,
-        t.children.reduce((h, c) => h + height(c), 0),
-      )
-    const children = roots.map((root) => {
-      const size = height(root)
-      const node = buildMind(root, [0, y + size / 2])
-      y += size + 120
-      return node
-    })
-    validateElements(children)
-    return [
-      add({ ...page(title, children), source: { kind: 'xmind', blob: file } }),
-      '已导入 XMind 主题和层级，样式与附件保留在原文件中',
-    ]
-  }
+  const mapPaper = (roots:Topic[],kind:MapExtension):[Space,string] => [
+    add({ ...page(title,mapElements(roots)), source:{kind,blob:file} }),
+    kind==='xmind'?'已导入 XMind 主题和层级，样式与附件保留在原文件中':'已在新画布导入可编辑思维导图',
+  ]
+  const ext=mapExtension(file.name)
+  if (ext && ext!=='json') return mapPaper(await readMap(file,ext),ext)
   if (/\.excalidraw$/i.test(file.name) && file.size > 32 * 1024 * 1024)
     throw Error('Excalidraw 文件请控制在 32 MB 以内')
   const data = JSON.parse(await file.text())
@@ -120,6 +125,7 @@ export async function importFile(file: File, space: Space): Promise<[Space, stri
     validateElements(data.elements)
     return [add({ ...page(title, data.elements), theme: data.theme }), '已在新画布打开 Drawnix 文件']
   }
+  if (isMapJSON(data) && !Array.isArray(data.boards)) return mapPaper(jsonTopics(data),'json')
   return [await mergeBackup(data, space), '已合并备份，原有数据已保留']
 }
 

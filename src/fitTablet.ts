@@ -1,6 +1,7 @@
 import { BoardTransforms, getRectangleByElements, type PlaitBoard } from '@plait/core'
+import { hasTouchInput } from '../packages/react-board/src/touch'
 export function fitTablet(board: PlaitBoard) {
-  if (!navigator.maxTouchPoints || innerWidth < 650 || innerHeight < 520 || !board.children.length)
+  if (!hasTouchInput() || innerWidth < 650 || innerHeight < 520 || !board.children.length)
     return false
   const box = getRectangleByElements(board, board.children, true)
   const top = innerWidth < 700 ? 145 : 94

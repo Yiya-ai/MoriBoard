@@ -2,6 +2,7 @@ import localforage from 'localforage'
 import { useEffect, useState } from 'react'
 import { type Paper, type Note, uid } from './scene'
 import { Icon } from './icons'
+import { savePapers } from './originals'
 
 type Revision = { key: string; time: number; reason: string; entity: Paper | Note; deleted: boolean }
 const log = localforage.createInstance({ name: 'MoriBoardHistory', storeName: 'revisions' })
@@ -14,7 +15,8 @@ export function record(entity: Paper | Note, reason: string, deleted = false) {
     const prefix = entity.id + '/auto/'
     const auto = reason === '自动快照'
     const key = (auto ? prefix : entity.id + '/saved/') + rev.time + '-' + rev.key
-    await log.setItem(key, { ...rev, key })
+    if ('body' in rev.entity) await log.setItem(key, { ...rev, key })
+    else await savePapers([rev.entity],([entity])=>log.setItem(key,{...rev,key,entity}))
     if (auto) {
       const older = keys
         .filter((k) => k.startsWith(prefix))

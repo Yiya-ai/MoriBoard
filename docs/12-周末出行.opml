@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>周末出行</title></head>
+  <body>
+    <outline text="周末出行">
+      <outline text="出发前" _priority="1" _note="出发前一天晚上再核对一次天气。">
+        <outline text="查好车次" _completed="true"/>
+        <outline text="订好住宿" _completed="false"/>
+        <outline text="收拾行李" _completed="false">
+          <outline text="充电器"/>
+          <outline text="雨伞"/>
+        </outline>
+      </outline>
+      <outline text="行程" _priority="2">
+        <outline text="周六 · 博物馆"/>
+        <outline text="周日 · 湖边骑行"/>
+      </outline>
+      <outline text="回来后" _collapsed="true">
+        <outline text="整理照片"/>
+        <outline text="记录开销"/>
+      </outline>
+    </outline>
+  </body>
+</opml>

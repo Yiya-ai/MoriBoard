@@ -97,6 +97,11 @@ function validateScene(value: unknown, budget: { nodes: number; points: number }
       check(type === 'mind_child' || type === 'mind' || type === 'mindmap', '导图分支类型错误')
       check(object(node.data) && Array.isArray(node.children), '导图主题格式错误')
       paragraph(node.data.topic)
+      check(node.data.moriNote == null || typeof node.data.moriNote === 'string','导图备注格式错误')
+      if (node.data.emojis != null) {
+        check(Array.isArray(node.data.emojis) && node.data.emojis.every(item=>object(item) &&
+          typeof item.name === 'string'), '导图标记格式错误')
+      }
       if (node.data.image != null) {
         check(object(node.data.image))
         image(node.data.image.url)

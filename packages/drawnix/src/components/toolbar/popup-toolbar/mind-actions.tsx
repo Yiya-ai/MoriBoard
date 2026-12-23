@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../popover/popover';
 import Menu from '../../menu/menu';
 import MenuItem from '../../menu/menu-item';
 
-const layouts = [
+export const layouts = [
   { value: MindLayoutType.standard, label: '左右布局' },
   { value: MindLayoutType.right, label: '向右布局' },
   { value: MindLayoutType.left, label: '向左布局' },

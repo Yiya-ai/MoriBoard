@@ -77,7 +77,7 @@ export function CanvasGuide({ requested, close }: { requested: boolean; close: (
     </svg>
     <div>
       <strong>{touch ? '轻点顶部工具，再点一次切换选项' : '从顶部选择工具，按 P 自由书写'}</strong>
-      <span>{touch ? '单指拖动空白处平移，双指捏合缩放' : '按住空格拖动画布，按 Shift + 1 查看全部'}</span>
+      <span>{touch ? '拖动空白处框选，双指平移或缩放' : '按住空格拖动画布，按 Shift + 1 查看全部'}</span>
       <span>左上角切换画布或导入文件，右上角打开知识库</span>
     </div>
     <button aria-label="关闭新手引导" onClick={() => { setFirst(false); close() }}><Icon name="close" size={16} /></button>

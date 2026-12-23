@@ -3,6 +3,7 @@ import type { PlaitBoard } from '@plait/core'
 import { ColorPicker } from '../packages/excalidraw/ui/ColorPicker'
 import { Island } from '../packages/excalidraw/ui/Island'
 import { BrushSettings, useBrushMode } from './brushSettings'
+import { QuickInk } from './QuickInk'
 import { DEFAULT_FREEHAND_PRESETS, writingPreset, type FreehandDrawOptions } from '../packages/drawnix/src/plugins/freehand/presets'
 
 type Props = {
@@ -19,6 +20,10 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
   const {variable,fill} = mode
   const pens = mode.ink?.presets ?? presets.map((p,i)=>writingPreset(p,i,mode.classic))
   const current = pens[index] || DEFAULT_FREEHAND_PRESETS[0]
+  function apply(patch:Partial<FreehandDrawOptions>) {
+    if (mode.ink) return mode.preset(index,patch)
+    change(patch)
+  }
   useEffect(()=>{
     if (!expanded) return
     function dismiss(e:PointerEvent) {
@@ -35,10 +40,11 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
     }
   },[expanded])
   return <aside className="ex-properties tablet-properties tablet-brush plait-board-attached" aria-label="画笔属性">
+    {!expanded && <QuickInk board={board} mode={mode} current={current} index={index} change={apply}/>}
     <div className="compact-shape-actions" role="toolbar" aria-label="画笔快捷属性" aria-orientation="vertical">
       <div className="compact-stroke" onClick={()=>setExpanded(false)}>
         <ColorPicker board={board} label="描边" color={current.strokeColor || '#1e1e1e'}
-          onChange={strokeColor=>mode.ink ? mode.preset(index,{strokeColor}) : change({strokeColor})}/>
+          onChange={strokeColor=>apply({strokeColor})}/>
       </div>
       <div className="compact-fill" onClick={()=>setExpanded(false)}>
         <ColorPicker board={board} label="背景" background color={fill}

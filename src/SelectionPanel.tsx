@@ -5,6 +5,7 @@ import { EmbedActions } from './Embeds'
 import { toggleSelectionLock, isLocked } from './objectLocks'
 import { LockedIcon, UnlockedIcon, RectangleIcon, DiamondIcon, EllipseIcon } from '../packages/drawnix/src/components/toolbar/draw-toolbar/icons'
 import { canSwitchShapes, shapeKind, switchShapes } from './shapeSwitch'
+import { applyTextContainer, canMirror, mirrorSelection, textContainerAction } from './selectionActions'
 import { useState, type ReactNode } from 'react'
 import {
   canAddGroup, canRemoveGroup, deleteFragment, duplicateElements, getSelectedElements, PlaitBoard, Transforms,
@@ -108,6 +109,7 @@ export function SelectionPanel({board,draft,onToolChange,dockRight,hasFill,hasTe
     selected.some(e => e.texts?.length || e.text?.children?.some((leaf:{text?:string}) => leaf.text)))
   const rect = selected.some(e=>['rectangle','roundRectangle','process','decision','diamond'].includes(e.shape))
   const arrows = selected.every(e=>PlaitDrawElement.isArrowLine(e))
+  const labelAction = draft ? undefined : textContainerAction(board,selected)
   const fillColor = hasFill ? getCurrentFill(board,first) : undefined
   const background = !fillColor || fillColor.toLowerCase().endsWith('00') && fillColor.length===9 ? 'transparent' : fillColor
   const canShade = illustration.length>0 && hasFill && background!=='transparent'
@@ -212,6 +214,13 @@ export function SelectionPanel({board,draft,onToolChange,dockRight,hasFill,hasTe
           </button>
         </div>}
         {selected.length===1 && PlaitDrawElement.isImage(first) && <ImageTools key={first.id} board={board} element={first}/>}
+        {labelAction && <button type="button" className="ex-option text-container-action" onClick={()=>applyTextContainer(board)}>
+          {line(labelAction==='分离文字' ? 'M9 3h12v11M3 10v11h12M8 8h8M12 8v8' : 'M2 4h20v16H2zM8 8h8M12 8v8')} {labelAction}
+        </button>}
+        {canMirror(board,selected) && <Buttons label="翻转" choices={[
+          ['水平翻转',line('M12 2v3m0 4v6m0 4v3M2 18h7V6zM22 18h-7V6z'),()=>mirrorSelection(board,true)],
+          ['垂直翻转',line('M2 12h3m4 0h6m4 0h3M6 2v7h12zM6 22v-7h12z'),()=>mirrorSelection(board,false)],
+        ]}/>}
         {!mind && !frame && <ArrangeControls board={board}/>}
         {!mind && (canAddGroup(board)||canRemoveGroup(board)) && <Buttons label="组合" choices={[
           ...(canAddGroup(board)?[['组合所选',line('M3 3h18v18H3zM7 7h6v6H7zM11 13v4h6v-6h-4'),()=>Transforms.addGroup(board)] as Choice]:[]),

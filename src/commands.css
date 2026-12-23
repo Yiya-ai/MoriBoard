@@ -1,0 +1,12 @@
+.workspace.studio .mori-ui .pane.commands {
+  width:min(486px,calc(100vw - 36px));position:absolute;top:max(72px,14dvh);
+  left:50%;right:auto;transform:translateX(-50%);max-height:80dvh;
+  animation:none;padding:14px;overflow:hidden;
+}
+.command-menu label {display:flex;align-items:center;gap:8px;border-bottom:var(--rim);padding:0 4px 10px}
+.command-menu label input {border:none;flex:1;min-width:0;outline:none;background:transparent;color:inherit;font-size:16px;margin:0;padding:5px}
+.command-menu [role=listbox] {max-height:min(48dvh,420px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.command-menu [role=listbox] h4 {font-size:12px;margin:9px 8px 4px;font-weight:500}
+.command-menu button[role=option] {width:100%;justify-content:space-between;min-height:39px;font-size:14px;padding:6px 12px}
+.command-menu button[role=option][aria-selected=true] {background:#e5e4ff;color:#282275}
+.command-menu kbd {font:12px system-ui;color:inherit;opacity:.7}

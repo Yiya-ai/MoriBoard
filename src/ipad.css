@@ -79,6 +79,11 @@
   .workspace.studio .mori-ui .identity {left:max(16px,env(safe-area-inset-left))}
   .workspace.studio .mori-ui .identity button {width:36px;height:36px;padding:0}
   .workspace.studio .mori-ui .identity .tablet-only {display:block}
+  .workspace.studio .mori-ui .identity .saved.error {
+    position:fixed;left:50%;bottom:80px;transform:translateX(-50%);white-space:nowrap;
+    background:#fff0f0;color:#ac2433;border:1px solid #ffcaca;border-radius:9px;
+    padding:9px 14px;gap:6px;pointer-events:none;
+  }
   .workspace.studio .mori-ui .identity button>:not(.tablet-only),
   .workspace.studio .mori-ui .identity .saved:not(.error),
   .workspace.studio .mori-ui .right :is(.primary,span),

@@ -1,6 +1,15 @@
 import { uid } from './uid.ts'
-/** Modern .xmind workbooks. Only topic titles and hierarchy are exchanged. */
-export type Topic = { title: string; children: Topic[] }
+import { plainLabel, readMapXml, topicMarkers } from './mindXml.ts'
+
+export type Topic = {
+  title: string
+  children: Topic[]
+  note?: string
+  priority?: number
+  done?: boolean
+  collapsed?: boolean
+}
+
 
 class XmindError extends Error {}
 
@@ -23,7 +32,7 @@ function crc32(bytes: Uint8Array) {
 function topicBudget() {
   let count = 0
   return (depth: number) => {
-    if (++count > 5000 || depth > 100) throw new XmindError('最多支持 5000 个主题，层级不能超过 100 层')
+    if (++count > 5000 || depth > 64) throw new XmindError('最多支持 5000 个主题，层级不能超过 64 层')
   }
 }
 
@@ -50,9 +59,8 @@ async function inflate(bytes: Uint8Array<ArrayBuffer>, size: number) {
   return output
 }
 
-// Read only content.json from the ZIP central directory. Other entries, including
-// embedded attachments, are never extracted. Data descriptors are supported.
-async function content(bytes: Uint8Array<ArrayBuffer>) {
+// Read one named document only. Skip embedded assets and accept ZIP data descriptors.
+async function content(bytes: Uint8Array<ArrayBuffer>, name: string) {
   const view = new DataView(bytes.buffer)
   const u16 = (at: number) => view.getUint16(at, true)
   const u32 = (at: number) => view.getUint32(at, true)
@@ -69,7 +77,8 @@ async function content(bytes: Uint8Array<ArrayBuffer>) {
     const nameSize = u16(entry + 28)
     const next = entry + 46 + nameSize + u16(entry + 30) + u16(entry + 32)
     if (next > end) throw new XmindError(invalid)
-    if (nameSize === 12 && decoder.decode(bytes.subarray(entry + 46, entry + 58)) === 'content.json') {
+    if (nameSize === name.length && bytes[entry+46] === name.charCodeAt(0) &&
+        new TextDecoder().decode(bytes.subarray(entry+46,entry+46+nameSize)) === name) {
       if (u16(entry + 8) & 1) throw new XmindError('暂不支持加密的 XMind 文件')
       const method = u16(entry + 10)
       const compressed = u32(entry + 20)
@@ -83,14 +92,32 @@ async function content(bytes: Uint8Array<ArrayBuffer>) {
       if (method !== 0 && method !== 8) throw new XmindError('暂不支持此 XMind 压缩方式')
       const data = method === 8 ? await inflate(payload, size) : payload
       if (data.length !== size || crc32(data) !== u32(entry + 16)) throw new XmindError(invalid)
-      return JSON.parse(decoder.decode(data))
+      return decoder.decode(data)
     }
     entry = next
   }
-  throw new XmindError('缺少 content.json，请用新版 XMind 重新保存文件')
+  return null
 }
 
-type SourceTopic = { title?: string; children?: { attached?: SourceTopic[]; detached?: SourceTopic[] } }
+export async function readMindManager(file: Blob) {
+  if (file.size > 64 * MB) throw Error('MindManager 文件不能超过 64 MB')
+  let xml: string | null
+  try {
+    xml = await content(new Uint8Array(await file.arrayBuffer()), 'Document.xml')
+  } catch {
+    throw Error('无法读取 MindManager 文档，请检查压缩格式和文件大小')
+  }
+  if (!xml) throw Error('MindManager 文件缺少 Document.xml')
+  return readMapXml(xml,'mmap')
+}
+
+type SourceTopic = {
+  title?: string
+  notes?: { plain?: { content?: string }; realHTML?: { content?: string } }
+  markers?: {markerId:string}[]
+  branch?: string
+  children?: { attached?: SourceTopic[]; detached?: SourceTopic[] }
+}
 
 export async function readXmind(file: Blob): Promise<Topic[]> {
   if (file.size > 64 * MB) throw new XmindError('XMind 文件不能超过 64 MB')
@@ -101,10 +128,24 @@ export async function readXmind(file: Blob): Promise<Topic[]> {
     const children = node.children?.attached ?? []
     if (!Array.isArray(children) || (node.title != null && typeof node.title !== 'string'))
       throw new XmindError(invalid)
-    return { title: node.title ?? '', children: children.map((child) => parse(child, depth + 1)) }
+    const html = node.notes?.realHTML?.content
+    const note = node.notes?.plain?.content || (typeof html==='string' && plainLabel(html))
+    return {
+      title: node.title ?? '', children: children.map((child) => parse(child, depth + 1)),
+      ...(typeof note==='string' && note && { note }),
+      ...(node.branch === 'folded' && { collapsed:true }),
+      ...topicMarkers((node.markers || []).map(m => m.markerId)),
+    }
   }
   try {
-    const sheets = await content(new Uint8Array(await file.arrayBuffer()))
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const json = await content(bytes, 'content.json')
+    if (json === null) {
+      const legacy = await content(bytes,'content.xml')
+      if (legacy) return readMapXml(legacy,'xmind')
+      throw new XmindError('文件缺少 content.json 或 content.xml')
+    }
+    const sheets = JSON.parse(json)
     if (!Array.isArray(sheets) || !sheets.length) throw new XmindError(invalid)
     return sheets.flatMap(({ rootTopic }) => {
       const root = parse(rootTopic, 1)
@@ -164,6 +205,12 @@ export function writeXmind(roots: Topic[]): Blob {
       id: uid(),
       class: 'topic',
       title: node.title,
+      ...(node.note && { notes:{ plain:{ content:node.note } } }),
+      ...(node.collapsed && { branch:'folded' }),
+      ...((node.priority || node.done !== undefined) && { markers:[
+        ...(node.priority ? [{markerId:'priority-' + node.priority}] : []),
+        ...(node.done !== undefined ? [{markerId:node.done?'task-done':'task-start'}] : []),
+      ] }),
       ...(depth === 1 && { structureClass: 'org.xmind.ui.map.clockwise' }),
       ...(node.children.length && {
         children: { attached: node.children.map((child) => encode(child, depth + 1)) },

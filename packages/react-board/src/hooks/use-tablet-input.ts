@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { hitTransformHandle } from '../handles';
-import { DrawTransforms, editText, PlaitDrawElement } from '@plait/draw';
+import { hasTouchInput } from '../touch';
+import { DrawTransforms, editText, isFilledDrawElement, PlaitDrawElement } from '@plait/draw';
 import {
   addSelectedElement,
   BoardTransforms,
@@ -8,7 +9,6 @@ import {
   getSelectedElements,
   getViewportOrigination,
   isHitElement,
-  isHitSelectedRectangle,
   MAX_ZOOM,
   MIN_ZOOM,
   PlaitBoard,
@@ -43,6 +43,16 @@ export function useTabletInput(board: PlaitBoard) {
     const host = PlaitBoard.getHost(board);
     const previousAction = viewport.style.touchAction;
     viewport.style.touchAction = 'none';
+    // Imported filled shapes can have no text editor. Plait's strict hit test
+    // then fails while looking up the text box and treats the fill as blank.
+    // Use the board's shape-aware interior test (including locks and clipping).
+    const isHit = board.isHit;
+    board.isHit = (element, point, strict) => {
+      if (PlaitDrawElement.isGeometry(element) && !('text' in element) &&
+          !('texts' in element) && isFilledDrawElement(board, element) &&
+          board.isInsidePoint(element, point)) return true;
+      return isHit(element, point, strict);
+    };
     const fingers = new Map<number, Contact>();
     const palms = new Set<number>();
     let pen: PointerEvent | null = null;
@@ -50,7 +60,7 @@ export function useTabletInput(board: PlaitBoard) {
     let pending: PointerEvent | null = null;
     let drawing: PointerEvent | null = null;
     let onlyPen = false;
-    let panBlank = false;
+    let blankSelection = false;
     let tap: PointerEvent | null = null;
     let tapCount = 0;
     let tapStart = 0;
@@ -88,11 +98,38 @@ export function useTabletInput(board: PlaitBoard) {
       }
     }
 
+    function startsBox(e: PointerEvent) {
+      if (board.pointer !== PlaitPointerType.selection || e.button !== 0 ||
+          PlaitBoard.isReadonly(board) || PlaitBoard.hasBeenTextEditing(board) ||
+          hitTransformHandle(board, e)) return false;
+      const point = toViewBoxPoint(board, toHostPoint(board, e.clientX, e.clientY));
+      // Plait's isHitElement also includes selected bounding boxes.
+      return !isHitElement(board, point);
+    }
+
+    function startBox(e: PointerEvent) {
+      // Plait's mobile path waits 400ms before starting a marquee and cancels
+      // it on an early move. Use its immediate desktop path only for this down.
+      // The original pointer continues to own all moves, capture and release.
+      board.pointerDown(new PointerEvent('pointerdown', {
+        clientX: e.clientX, clientY: e.clientY, button: e.button, buttons: e.buttons,
+        pointerId: e.pointerId, pointerType: 'mouse', isPrimary: e.isPrimary,
+        shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey, altKey: e.altKey,
+        cancelable: true,
+      }));
+    }
+
     function down(e: PointerEvent) {
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
       if (!(e.target instanceof Element) || !host.contains(e.target)) return;
       if (e.target.closest('input,textarea,[contenteditable="true"],.plait-board-attached')) return;
       if (e.pointerType === 'pen') {
+        // Detect the first real canvas contact even when the controls are hidden.
+        // A manual choice, including opting into finger drawing, takes precedence.
+        if (hasTouchInput() && localStorage.getItem('mori-pen-only') === null) {
+          localStorage.setItem('mori-pen-only', '1');
+          window.dispatchEvent(new Event('mori-input-change'));
+        }
         tap = null;
         tapEligible = false;
         navigating = false;
@@ -102,6 +139,10 @@ export function useTabletInput(board: PlaitBoard) {
           fingers.clear();
         }
         pen = drawing = e;
+        if (startsBox(e)) {
+          e.stopPropagation();
+          startBox(e);
+        }
         return;
       }
       // Palm contacts remain excluded until lifted, including after a pen up.
@@ -133,11 +174,7 @@ export function useTabletInput(board: PlaitBoard) {
         board.pointer === PlaitPointerType.hand || !!PlaitBoard.isReadonly(board);
       if (!selection) tap = null;
       if (navigating) return stop(e);
-      panBlank = false;
-      if (board.pointer === PlaitPointerType.selection) {
-        const point = toViewBoxPoint(board, toHostPoint(board, e.clientX, e.clientY));
-        panBlank = !hitTransformHandle(board, e) && !isHitElement(board, point) && !isHitSelectedRectangle(board, point);
-      }
+      blankSelection = startsBox(e);
       // Wait for a drag or tap before placing a shape. A second finger can
       // then start a pinch without inserting a rectangle or a dot first.
       pending = e;
@@ -146,6 +183,15 @@ export function useTabletInput(board: PlaitBoard) {
 
     function move(e: PointerEvent) {
       if (e.pointerType === 'pen' && e.pointerId === pen?.pointerId) {
+        // The browser can resume hovering after a missing up. Finish at the
+        // last contact so the next intentional finger pan isn't treated as palm.
+        if (!e.buttons && !e.pressure && !host.hasPointerCapture(e.pointerId) &&
+            board.pointer === 'feltTipPen') {
+          const last = pen;
+          pen = drawing = null;
+          board.globalPointerUp(last);
+          return;
+        }
         pen = drawing = e;
         return;
       }
@@ -165,8 +211,8 @@ export function useTabletInput(board: PlaitBoard) {
           return stop(e);
         }
         pending = null;
-        navigating = panBlank;
-        if (!navigating) board.pointerDown(origin);
+        if (blankSelection) startBox(origin);
+        else board.pointerDown(origin);
       }
       if (!navigating) {
         drawing = e;
@@ -193,7 +239,12 @@ export function useTabletInput(board: PlaitBoard) {
       if (palms.delete(e.pointerId)) return stop(e);
       const hadPen = pen?.pointerId === e.pointerId;
       const contact = fingers.get(e.pointerId);
-      if (!hadPen && !fingers.delete(e.pointerId)) return;
+      if (!hadPen && !contact) return;
+      // Some browsers coalesce a fast drag's final movement into the release.
+      // A single-finger pan must finish at that point before we remove it.
+      if (contact && navigating && fingers.size === 1 && e.type === 'pointerup' &&
+          distance(e, contact.last) > 0) move(e);
+      fingers.delete(e.pointerId);
       if (hadPen) pen = null;
       if (e.type === 'pointercancel') {
         tapEligible = false;
@@ -218,7 +269,7 @@ export function useTabletInput(board: PlaitBoard) {
           tap = pending = null;
           ignoreDoubleClickUntil = performance.now() + TAP_TWICE_TIMEOUT;
           const point = toViewBoxPoint(board, toHostPoint(board, e.clientX, e.clientY));
-          if (panBlank) {
+          if (blankSelection) {
             DrawTransforms.insertText(board,point,'');
             const node = getSelectedElements(board)[0];
             if (node && PlaitDrawElement.isText(node)) requestAnimationFrame(() => {
@@ -280,6 +331,7 @@ export function useTabletInput(board: PlaitBoard) {
     for (const name of events)
       viewport.addEventListener(name, touch, { capture: true, passive: false });
     return () => {
+      board.isHit = isHit;
       viewport.style.touchAction = previousAction;
       viewport.removeEventListener('pointerdown', down, true);
       viewport.removeEventListener('dblclick', suppressSyntheticDoubleClick, true);

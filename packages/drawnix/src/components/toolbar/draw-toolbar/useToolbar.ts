@@ -12,6 +12,11 @@ const keys: Record<string, DrawnixPointerType> = {
   // Plait's letter bindings require board focus. After tapping a tablet
   // flyout, focus may still be on a button. Respect already-handled events.
   v: PlaitPointerType.selection,
+  h: PlaitPointerType.hand,
+  r: BasicShapes.rectangle,
+  o: BasicShapes.ellipse,
+  e: FreehandShape.eraser,
+  t: BasicShapes.text,
   p: FreehandShape.feltTipPen,
   '1': PlaitPointerType.selection,
   '2': BasicShapes.rectangle,
@@ -53,10 +58,12 @@ export function useToolbar(board: PlaitBoard, insertNote?: () => void) {
       setAppState(state => ({ ...state, toolState: { ...state.toolState, ...patch } }));
     };
     function keyDown(event: KeyboardEvent) {
+      const target = event.target instanceof Element ? event.target : null;
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.isComposing ||
           event.repeat || event.defaultPrevented || PlaitBoard.isReadonly(board) ||
           PlaitBoard.hasBeenTextEditing(board) || document.querySelector('[role=dialog][aria-modal=true]') ||
-          (event.target as Element)?.closest?.('input, textarea, select, [contenteditable=true], .mori-ui, .ex-properties, .ex-color-popup')) return;
+          target?.closest('input, textarea, select, [contenteditable=true], .mori-ui, .ex-color-popup') ||
+          (target?.closest('.ex-properties') && !target.closest('.quick-ink-strip'))) return;
       const key = event.key.toLowerCase();
       if (key === 'q') setLocked(value => !value);
       else if (key === 'n' && insertNote) insertNote();

@@ -7,6 +7,7 @@ import { getCurrentStrokeColor, getCurrentFill } from '../packages/drawnix/src/u
 import { cornerOf, inkOf, textureOf } from '../packages/react-board/src/ink'
 import { isLocked } from './objectLocks'
 import { textWidthMode, toggleTextWidth } from './autoWidth'
+import { mirrorSelection } from './selectionActions'
 
 export const canTransferStyle = (board:PlaitBoard,e:PlaitElement)=>
   ['geometry','arrow-line','vector-line','freehand'].includes(e.type!) &&
@@ -109,6 +110,8 @@ export function usePropertyKeys(board:PlaitBoard,drawing:boolean) {
         trigger.click()
       }else if(!mod && e.altKey && !e.shiftKey && e.code==='KeyW') {
         if(e.repeat || !autoWidth())return
+      }else if(!mod && !drawing && !e.altKey && e.shiftKey && (e.code==='KeyH'||e.code==='KeyV')) {
+        if(e.repeat || !mirrorSelection(board,e.code==='KeyH'))return
       }else if(!mod || drawing || !items.length)return
       else if(e.altKey && !e.shiftKey && (e.code==='KeyC'||e.code==='KeyV')) {
         if(!transfer(e.code==='KeyC'?'copy':'paste'))return

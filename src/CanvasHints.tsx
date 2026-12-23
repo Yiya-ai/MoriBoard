@@ -114,14 +114,15 @@ export function CanvasHints({board}:{board:PlaitBoard}) {
     pointer===VectorLinePointerType.vectorLine ? <>单击添加折点，双击结束绘制</> :
     pointer===PlaitPointerType.hand ? (touch ? <>单指拖动画布，双指捏合缩放</> : <>拖动平移画布，按 <kbd>V</kbd> 返回选择工具</>) :
     pointer===BasicShapes.text ? <>点击画布添加文字</> :
-    pointer==='feltTipPen' ? <>按下并拖动，完成后松开</> :
+    pointer==='feltTipPen' ? (touch && localStorage.getItem('mori-pen-only')==='1'
+      ? <>用笔书写，单指平移，双指缩放</> : <>按下并拖动，完成后松开</>) :
     pointer!==PlaitPointerType.selection ? null :
     touch && selected.length===1 && flowNode(selected[0]) ? <>双击编辑文字，拖动连接点绘制箭头</> :
     touch && selected.length===1 && selected[0].type==='mind' ? <>双击编辑主题，轻点加号添加子主题</> :
     selected.length===1 && flowNode(selected[0]) ? <>按 <kbd>Enter</kbd> 添加文本，按 <kbd>Ctrl + ↑ ↓ ← →</kbd> 创建流程图</> :
     selected.length===1 && selected[0].type==='mind' ? <>按 <kbd>Tab</kbd> 添加子主题，按 <kbd>Enter</kbd> 添加同级主题</> :
     !selected.length && board.children.length ? (matchMedia('(pointer:coarse)').matches
-      ? <>单指拖动空白处平移，双指捏合缩放</> : <>按住空格拖动画布，或使用抓手工具</>) : null
+      ? <>拖动空白处框选，双指平移或缩放</> : <>按住空格或鼠标中键拖动画布，或使用抓手工具</>) : null
   return <>
     {hint && <div className="HintViewer"><span>{hint}</span></div>}
     {pending.length>0 && <svg className="flow-preview" aria-hidden="true">

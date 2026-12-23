@@ -1,35 +1,30 @@
 // PenModeIcon and first-contact behavior adapted from Excalidraw 9743fa54 (MIT).
 import { useEffect, useState } from 'react'
+import { hasTouchInput } from '../packages/react-board/src/touch'
 
 export function PenSwitch() {
   const [active, setActive] = useState(() => localStorage.getItem('mori-pen-only') === '1')
   const [touched, setTouched] = useState(false)
   useEffect(()=>{
-    if(!navigator.maxTouchPoints)return
-    function firstPen(e:PointerEvent) {
-      if(e.pointerType!=='pen'||!(e.target as Element)?.closest?.('.board-host-svg')||
-        localStorage.getItem('mori-pen-only')!==null)return
-      localStorage.setItem('mori-pen-only','1')
-      setActive(true)
+    if(!hasTouchInput())return
+    function sync() {
+      setActive(localStorage.getItem('mori-pen-only') === '1')
       setTouched(true)
-      window.dispatchEvent(new Event('mori-input-change'))
     }
-    window.addEventListener('pointerdown',firstPen,true)
-    return ()=>window.removeEventListener('pointerdown',firstPen,true)
+    window.addEventListener('mori-input-change',sync)
+    return ()=>window.removeEventListener('mori-input-change',sync)
   },[])
-  if (!navigator.maxTouchPoints) return null
+  if (!hasTouchInput()) return null
   return (
     <button
       className="pen-switch"
-      title="仅用笔绘制"
+      title={active ? '画笔下单指平移，轻点允许手指书写' : '轻点开启画笔下单指平移'}
       aria-label="仅用笔绘制"
       data-tip="仅用笔绘制"
       aria-pressed={active}
       onClick={() => {
         localStorage.setItem('mori-pen-only', active ? '0' : '1')
         window.dispatchEvent(new Event('mori-input-change'))
-        setActive(!active)
-        setTouched(true)
       }}
     >
       <svg
@@ -47,7 +42,7 @@ export function PenSwitch() {
       </svg>
       {touched && (
         <span role="status" key={String(active)}>
-          {active ? '仅用笔绘制 · 单指平移' : '手指和笔均可绘制'}
+          {active ? '画笔下用笔书写 · 单指平移 · 双指缩放' : '手指和笔均可绘制'}
         </span>
       )}
     </button>

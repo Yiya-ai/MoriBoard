@@ -72,6 +72,6 @@ test('reject corrupt archives, empty workbooks and excessive depth', async () =>
   await assert.rejects(readXmind(new Blob([bytes])), /损坏/)
   assert.throws(() => writeXmind([]), /没有/)
   let tree = leaf('root')
-  for (let i = 0; i < 100; i++) tree = { title: 'x', children: [tree] }
-  assert.throws(() => writeXmind([tree]), /100 层/)
+  for (let i = 0; i < 64; i++) tree = { title: 'x', children: [tree] }
+  assert.throws(() => writeXmind([tree]), /64 层/)
 })

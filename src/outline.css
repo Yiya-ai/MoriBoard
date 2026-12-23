@@ -2,32 +2,83 @@
   width: 360px;
   right: var(--edge);
 }
-.outline-tree .outline-actions {
+.outline-tree :is(.mind-map-controls, .mind-footer, .mind-marker-row, .outline-actions) {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 0 8px;
-  border-bottom: var(--rim);
+  gap: 3px;
 }
-.outline-tree .outline-actions button {
-  padding: 7px;
+.outline-tree :is(.mind-map-controls, .mind-footer) {justify-content: space-between}
+.mind-map-controls select {
+  padding: 6px;
+  min-height: 34px;
+  border-radius: 7px;
+  font-size: 13px;
+  background: #f5f5fa;
+}
+.mind-map-controls [role=group] {
+  display: flex;
+  gap: 2px;
+}
+.outline-tree .mind-map-controls button, .outline-tree .mind-marker-row button,
+.outline-tree .mind-footer button {
+  padding: 6px 8px;
+  gap: 4px;
+  font-size: 13px;
+  min-height: 33px;
+}
+.outline-tree .outline-actions {
+  padding: 6px 0 2px;
   color: #5b6077;
 }
+.outline-tree .outline-actions button {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+}
+.outline-actions button[aria-label='删除主题']:hover {color: #c03949; background: #fff1f1}
 .outline-actions button[aria-label='降低层级'] svg,
-.outline-toggle[aria-expanded='false'] svg {
-  transform: rotate(180deg);
+.outline-actions button[aria-label='上移分支'] svg,
+.outline-toggle[aria-expanded='false'] svg {transform: rotate(180deg)}
+.mind-details {
+  padding-bottom: 6px;
+  border-bottom: var(--rim);
 }
-.outline-tree .outline-actions .outline-new {
-  margin-left: auto;
-  font-size: 13px;
-  color: var(--accent);
-  background: #f1efff;
+.mind-marker-row {color: #5b6077}
+.mind-marker-row button {flex: 1}
+.mind-marker-row button:last-child {flex: 1.5}
+.mind-marker-row > span {height: 16px; border-left: var(--rim)}
+.mind-marker-row button[aria-label=P1] {color: #c13847}
+.mind-marker-row button[aria-label=P2] {color: #a35d16}
+.mind-marker-row button[aria-label=P3] {color: #1f7480}
+.mind-marker-row button[aria-pressed=true] {box-shadow: inset 0 0 0 1px #c6c1fc}
+.mind-marker-row :is(.has-note,[aria-expanded=true]), .mind-note-pin {color: var(--accent)}
+.mori-ui .mind-details textarea {
+  display: block;
+  width: 100%;
+  min-height: 68px;
+  height: 78px;
+  margin: 6px 0;
+  padding: 8px;
+  resize: vertical;
+  border: var(--rim);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
 }
+.mori-ui .mind-details textarea:focus {outline: 2px solid #c6c1fc}
+.outline-tree .mind-footer {
+  padding: 6px 0 0 6px;
+  font-size: 12px;
+  color: #73778c;
+  border-top: var(--rim);
+}
+.outline-tree .mind-footer .outline-new {color: var(--accent); background: #f1efff}
 .outline-list {
-  max-height: calc(100dvh - 260px);
+  max-height: max(140px, calc(100dvh - 415px));
   overflow: auto;
   overscroll-behavior: contain;
-  padding-top: 6px;
+  padding: 4px 0 6px;
+  scrollbar-width: thin;
 }
 .outline-row {
   display: flex;
@@ -35,14 +86,8 @@
   min-height: 35px;
   border-radius: 7px;
 }
-.outline-row[data-level='1'] {
-  font-weight: 600;
-  margin-top: 5px;
-}
-.outline-row[data-current='true'] {
-  color: var(--accent);
-  background: #f1efff;
-}
+.outline-row[data-level='1'] {font-weight: 600; margin-top: 5px}
+.outline-row[data-current='true'] {color: var(--accent); background: #f1efff}
 .outline-row .outline-label {
   display: block;
   min-width: 0;
@@ -52,22 +97,22 @@
   text-align: left;
   padding: 6px 4px;
 }
-.outline-row .outline-toggle,
-.outline-row .outline-dot {
-  width: 24px;
+.outline-row .outline-toggle, .outline-row .outline-dot {
+  width: 25px;
   flex: none;
   text-align: center;
   color: #73778c;
   padding: 4px;
 }
-.outline-row input {
-  padding: 5px 4px;
-  min-width: 0;
-  margin: 0;
-  background: #fff;
+.outline-row input {padding: 5px 4px; min-width: 0; flex: 1; margin: 0; background: #fff}
+.mind-markers, .mind-note-pin {flex: none; font-size: 14px; margin-right: 6px}
+.mind-note-pin {display: inline-flex}
+@media (pointer: coarse) {
+  .outline-tree :is(.mind-map-controls, .mind-marker-row, .outline-actions, .mind-footer) button,
+  .outline-row :is(.outline-label, .outline-toggle) {min-height: 39px}
+  .outline-row :is(.outline-toggle, .outline-dot) {width: 32px}
 }
-@media (max-width: 380px) {
-  .outline-tree .outline-actions button {
-    padding: 5px;
-  }
+@media (max-width: 380px), (max-width: 780px) and (max-height: 530px) {
+  .outline-tree .mind-marker-row button, .outline-tree .mind-map-controls button {padding-inline: 4px}
+  .mind-marker-row button:last-child svg {display: none}
 }
