@@ -38,4 +38,19 @@
   .freehand-style-setting .slider-container {
     width: 100%;
   }
+
+  .freehand-style-setting .freehand-colors {
+    position: static;
+
+    legend { display: none; }
+    .ex-color-popup {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+      padding: 4px;
+      max-height: calc(100dvh - 190px);
+    }
+    .ex-palette-tabs { margin-right: 0; }
+    .color-picker__button { touch-action: pan-y; }
+  }
 }

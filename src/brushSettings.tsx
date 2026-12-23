@@ -5,19 +5,42 @@ import { FreehandSmoother } from '../packages/drawnix/src/plugins/freehand/smoot
 import { FreehandShape, type Freehand } from '../packages/drawnix/src/plugins/freehand/type'
 import { defaults, readDynamics, saveDynamics, type BrushDynamics } from '../packages/drawnix/src/plugins/freehand/dynamics'
 import { DEFAULT_FREEHAND_PRESETS, type FreehandDrawOptions } from '../packages/drawnix/src/plugins/freehand/presets'
+import { isNib, nibDefaults, nibLabel, nibs, readNib, type Nib, type NibSettings } from '../packages/drawnix/src/plugins/freehand/nibs'
 import './brush.css'
 
 export function useBrushMode() {
-  const [classic,setClassic] = useState(()=>localStorage.getItem('mori-brush-engine')==='classic')
+  const [engine,setEngine] = useState(()=>localStorage.getItem('mori-brush-engine'))
+  const [ink,setInk] = useState(()=>isNib(engine) ? readNib(engine) : undefined)
+  function update(changes:Partial<NibSettings>) {
+    if (!ink) return
+    const next = {...ink,...changes}
+    localStorage.setItem('mori-nib-'+ink.nib, JSON.stringify(next))
+    setInk(next)
+  }
   const [variable, setVariable] = useState(() => localStorage.getItem('mori-brush-pressure') !== 'constant')
   const [fill, setFill] = useState(() => localStorage.getItem('mori-brush-fill') || 'transparent')
   return {
-    variable, fill, classic, setClassic,
+    variable:ink ? ink.variable && ink.pattern==='solid' : variable,
+    fill:ink?.fill ?? fill, classic:engine==='classic', ink, update,
+    choose(value:Nib|'classic'|'excalidraw') {
+      localStorage.setItem('mori-brush-engine',value)
+      setEngine(value)
+      setInk(isNib(value) ? readNib(value) : undefined)
+    },
+    preset(index:number, changes:Partial<FreehandDrawOptions>) {
+      if (!ink) return
+      if ('strokeColor' in changes && !changes.strokeColor) {
+        changes = {...changes,strokeColor:nibDefaults(ink.nib).presets[index].strokeColor}
+      }
+      update({presets:ink.presets.map((p,i)=>i===index ? {...p,...changes} : p)})
+    },
     pressure(enabled: boolean) {
+      if (ink) return update({variable:enabled,pattern:'solid'})
       localStorage.setItem('mori-brush-pressure', enabled ? 'variable' : 'constant')
       setVariable(enabled)
     },
     background(color: string) {
+      if (ink) return update({fill:color})
       localStorage.setItem('mori-brush-fill', color)
       setFill(color)
     },
@@ -43,7 +66,8 @@ function Slider({label, value, min=0, max=100, step=1, change}:{
   </label>
 }
 
-function Preview({board,preset,classic,variable,fill,dynamics,opacity}:{
+function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink}:{
+  ink?: NibSettings
   board: PlaitBoard; preset: FreehandDrawOptions; classic: boolean; variable: boolean
   fill: string; dynamics: BrushDynamics; opacity: number
 }) {
@@ -55,7 +79,7 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity}:{
     for (let i=0; i<=64; i++) {
       const t = i/64
       const p = 0.12 + 0.8*Math.sin(t*Math.PI)
-      const point: Point = [12 + 190*t, 30 + 14*Math.sin(t*3.9*Math.PI) + Math.sin(i*2)*1.4]
+      const point: Point = [12 + 190*t, ink?.straight ? 38-16*t : 30 + 14*Math.sin(t*3.9*Math.PI) + Math.sin(i*2)*0.4]
       const sample = classic ? smoother.process(point, {timestamp:i*9,pressure:variable?p:undefined}) : point
       if (sample) { points.push(sample); pressures.push(p) }
     }
@@ -63,35 +87,49 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity}:{
       id:'brush-sample', type:'freehand', shape:FreehandShape.feltTipPen,
       points, pressures: variable ? pressures : undefined, ...preset, fill,
       moriBrush: classic ? 'classic' : undefined, moriPressure: variable ? undefined : 'constant',
-      moriDynamics: dynamics,
+      moriDynamics: dynamics, moriInkVersion:1, moriNib:ink?.nib,
+      moriPattern:ink?.pattern==='solid' ? undefined : ink?.pattern,
     }
     const g = new FreehandGenerator(board).draw(example)
     // The sample is decorative and must never be counted as a canvas element.
     g.querySelectorAll('[data-pen-stroke]').forEach(path=>path.removeAttribute('data-pen-stroke'))
     ref.current?.replaceChildren(g)
-  },[board,classic,dynamics,preset,variable,fill])
+  },[board,classic,dynamics,preset,variable,fill,ink])
   return <svg ref={ref} aria-label="笔迹预览" role="img" viewBox="0 0 214 60" style={{opacity:opacity/100}}/>
+}
+
+const nibIcons: Record<Nib,string> = {
+  ballpoint:'M8 3h8v12l-4 6-4-6ZM8 14h8M12 19v3',
+  fountain:'M8 3h8l3 9-7 10-7-10ZM12 21v-8M12 13a1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0 3Z',
+  brush:'M9 2h6v6H9zM9 8c-8 10 3 14 7 14-4-4 6-7-1-14ZM9 5h6',
+  pencil:'M7 3h10v11l-5 8-5-8ZM7 14l2.5-2 2.5 2 2.5-2 2.5 2M12 3v11M10 19h4',
+  marker:'M6 3h12v10H6zM8 13v8l8-3v-5M8 17l8-3',
+  highlighter:'M5 2h14v9l-3 4H8l-3-4ZM8 15v4h8v-4M4 22h16M5 10h14',
 }
 
 export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
   const [open,setOpen] = useState(false)
-  const {classic,setClassic} = mode
-  const [dynamics,setDynamics] = useState(()=>readDynamics(classic,tablet))
-  const [opacity,setOpacity] = useState(()=>Number(localStorage.getItem('mori-brush-opacity')??100))
+  const {classic,ink} = mode
+  const [original,setDynamics] = useState(()=>readDynamics(classic,tablet))
+  const [alphaValue,setOpacity] = useState(()=>Number(localStorage.getItem('mori-brush-opacity')??100))
+  const dynamics = ink?.dynamics ?? original
+  const opacity = ink?.opacity ?? alphaValue
   function choose(value:boolean) {
-    localStorage.setItem('mori-brush-engine',value?'classic':'excalidraw')
-    setClassic(value)
+    mode.choose(value?'classic':'excalidraw')
     setDynamics(readDynamics(value,tablet))
   }
   function adjust(settings:BrushDynamics) {
+    if (ink) return mode.update({dynamics:settings})
     setDynamics(settings)
     saveDynamics(classic, settings)
   }
   function alpha(value:number) {
+    if (ink) return mode.update({opacity:value})
     setOpacity(value)
     localStorage.setItem('mori-brush-opacity',String(value))
   }
   function reset() {
+    if (ink) return mode.update(nibDefaults(ink.nib))
     adjust(defaults(classic,tablet))
     if (index === 0) localStorage.removeItem('mori-explicit-fine-width')
     mode.pressure(true)
@@ -106,34 +144,49 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
     if(e.target instanceof HTMLInputElement) e.stopPropagation()
   }}>
     <div className="brush-engine" role="group" aria-label="笔触风格">
-      <button type="button" aria-pressed={!classic} onClick={()=>choose(false)}>Excalidraw</button>
+      <button type="button" aria-pressed={!classic && !ink} onClick={()=>choose(false)}>Excalidraw</button>
       <button type="button" aria-pressed={classic} onClick={()=>choose(true)}>Drawnix 经典</button>
     </div>
-    {!tablet && <button type="button" className="brush-expand" aria-expanded={open} onClick={()=>setOpen(!open)}>
+    {!tablet && <button type="button" aria-label="画笔设置" className="brush-expand" aria-expanded={open} onClick={()=>setOpen(!open)}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
         <path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>
-      </svg>画笔设置
+      </svg>画笔设置{ink && <span>{nibLabel(ink.nib)}</span>}
       <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
     </button>}
     {(open || tablet) && <div className="brush-controls">
+      <div className="nib-list" role="group" aria-label="笔型">
+        {nibs.map(nib=><button type="button" key={nib} aria-pressed={ink?.nib===nib} onClick={()=>mode.choose(nib)}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d={nibIcons[nib]}/></svg>{nibLabel(nib)}
+        </button>)}
+      </div>
+      {ink?.nib==='ballpoint' && <div className="nib-list line-types" role="group" aria-label="笔迹线型">
+        {(['solid','dashed','dotted'] as const).map((pattern,i)=>
+          <button key={pattern} type="button" aria-pressed={ink.pattern===pattern} onClick={()=>mode.update({pattern})}>
+            <svg aria-hidden="true" viewBox="0 0 24 12"><path d="M2 6H22" strokeDasharray={['none','5 3','0.1 4'][i]}/></svg>
+            {['实线','虚线','点线'][i]}
+          </button>)}
+      </div>}
+      {ink?.nib==='highlighter' && <button type="button" aria-label="直线标记" className="straight-highlight" aria-pressed={ink.straight}
+        onClick={()=>mode.update({straight:!ink.straight})}>直线标记<span>{ink.straight?'开':'关'}</span></button>}
       <div className="brush-preview">
-        <Preview board={board} classic={classic} dynamics={dynamics} opacity={opacity} variable={variable} fill={fill} preset={preset}/>
+        <Preview board={board} classic={classic} dynamics={dynamics} opacity={opacity} variable={variable} fill={fill} preset={preset} ink={ink}/>
       </div>
       <div className="brush-switches">
         <button type="button" aria-pressed={variable} aria-label="笔触压感" onClick={()=>mode.pressure(!variable)}>
-          {variable?'压感开启':'等宽线条'}
+          {variable?'压感开启':ink && ink.pattern!=='solid'?'切为压感实线':'等宽线条'}
         </button>
         {fill!=='transparent' && <button type="button" onClick={()=>mode.background('transparent')}>清除填充</button>}
         <button type="button" onClick={reset} title="恢复当前风格、笔宽、压感、不透明度及透明背景">恢复默认</button>
       </div>
       <Slider label="描边宽度" value={preset.strokeWidth} min={1} max={24} step={0.25} change={value=>{
+        if (ink) return mode.preset(index,{strokeWidth:value})
         if (index === 0) localStorage.setItem('mori-explicit-fine-width','1')
         width(value)
       }}/>
       <Slider label="不透明度" value={opacity} change={alpha}/>
       <Slider label="防抖强度" value={Math.round(dynamics.streamline*100)}
         change={value=>adjust({...dynamics,streamline:value/100})}/>
-      {(classic || variable) && <Slider label="平滑度" value={Math.round(dynamics.smoothing*100)}
+      {(ink || classic || variable) && <Slider label="平滑度" value={Math.round(dynamics.smoothing*100)}
         change={value=>adjust({...dynamics,smoothing:value/100})}/>}
       {strength && <Slider label="压感强度" value={Math.round(dynamics.thinning*100)}
         change={value=>adjust({...dynamics,thinning:value/100})}/>}

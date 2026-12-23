@@ -79,7 +79,7 @@ const med = (A: number[], B: number[]) => {
 // with long decimals.
 const TO_FIXED_PRECISION = /(\s?[A-Z]?,?-?[0-9]*\.[0-9]{0,2})(([0-9]|e|-)*)/g;
 
-const getSvgPathFromStroke = (points: number[][]): string => {
+export const getSvgPathFromStroke = (points: number[][]): string => {
   if (!points.length) {
     return '';
   }

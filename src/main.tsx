@@ -5,8 +5,10 @@ import { PenSwitch } from './PenSwitch'
 import { SceneLayers, installSceneTools } from './SceneTools'
 import { ToolbarMode, WorkspaceTools } from './ToolbarMode'
 import { CanvasFind } from './CanvasFind'
+import { ElementLinks, locateElement } from './elementLink'
 import { ImageExport } from './ImageExport'
 import { Overview, Laser } from './WorkspaceTools'
+import { CanvasGuide, CanvasStats, installViewTools, switchView } from './viewTools'
 import { Drawnix } from '@drawnix/drawnix'
 import {
   BoardTransforms, canAddGroup, canRemoveGroup, Transforms,
@@ -92,6 +94,9 @@ const themes = [
 ]
 const shortcuts = [
   ['专注模式', 'Ctrl Shift F'],
+  ['只读浏览', 'Alt R'],
+  ['画布统计', 'Alt /'],
+  ['对象吸附', 'Alt S'],
   ['版本历史', 'Alt H'],
   ['导图大纲', 'Alt O'],
   ['移动画布', '空格 + 拖动'],
@@ -114,6 +119,7 @@ const shortcuts = [
   ['复制 / 应用图形样式', 'Ctrl Alt C / V'],
   ['下移 / 上移一层', 'Ctrl [ / ]'],
   ['选择字体', 'Shift F'],
+  ['独立文本自动宽度', 'Alt W'],
   ['适应画布 / 选区', 'Shift 1 / 2'],
   ['重置缩放', 'Shift 0'],
   ['撤销 / 重做', 'Ctrl Z / Ctrl Shift Z'],
@@ -134,6 +140,8 @@ function App({ start }: { start: Space }) {
   const note = space.notes.find((n) => n.id === selectedNote)
   const board = useRef<PlaitBoard | null>(null)
   const [mountedBoard,setMountedBoard]=useState<PlaitBoard|null>(null)
+  const mountedPaper = useRef('')
+  const [destination, setDestination] = useState<{paper:string; element:string} | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const latest = useRef(start)
@@ -160,6 +168,32 @@ function App({ start }: { start: Space }) {
   const inFlight = useRef(Promise.resolve())
   const [savingError, setSavingError] = useState(false)
   const [zen, setZen] = useState(false)
+  const [viewOnly, setViewOnly] = useState(false)
+  const [stats, setStats] = useState(false)
+  const snap = useRef(localStorage.getItem('mori-snap') !== '0')
+  const [, refreshSelection] = useState(0)
+  const [guide, setGuide] = useState(false)
+  function toggleView() {
+    const b = board.current
+    if (!b) return
+    setPanel(null)
+    setGuide(false)
+    setZen(false)
+    setLaser(false)
+    setViewOnly(switchView(b))
+    setTool(b.pointer)
+  }
+  function toggleStats() {
+    setPanel(null)
+    setZen(false)
+    setStats(v => !v)
+  }
+  function toggleSnap() {
+    snap.current = !snap.current
+    localStorage.setItem('mori-snap', snap.current ? '1' : '0')
+    setPanel(null)
+    toast(snap.current ? '已开启对象吸附' : '已关闭对象吸附')
+  }
   const [laser,setLaser]=useState(false)
   const [minimap,setMap]=useState(()=>localStorage.getItem('mori-minimap')==='1')
   const [hints,setHints]=useState(()=>localStorage.getItem('mori-hints')!=='0')
@@ -200,6 +234,38 @@ function App({ start }: { start: Space }) {
     latest.current = next
     setSpace(next)
   }
+  useEffect(() => {
+    function follow() {
+      if (!location.hash.startsWith('#local-board=')) return
+      const params = new URLSearchParams(location.hash.slice(1))
+      const paper = params.get('local-board'), element = params.get('element')
+      // Consume the fragment so reopening the same link can navigate again.
+      history.replaceState(history.state, '', location.pathname + location.search)
+      const snapshot = latest.current
+      if (!paper || !element || !snapshot.boards.some(b => b.id === paper)) {
+        setDestination(null)
+        toast('本机找不到链接中的画布或对象')
+        return
+      }
+      setLaser(false)
+      setPanel(null)
+      setGuide(false)
+      if (snapshot.current !== paper) commit({ ...snapshot, current: paper })
+      setDestination({ paper, element })
+    }
+    follow()
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [])
+  useEffect(() => {
+    if (!destination || !mountedBoard || mountedPaper.current !== destination.paper) return
+    const frame = requestAnimationFrame(() => {
+      if (board.current !== mountedBoard || latest.current.current !== destination.paper) return
+      if (!locateElement(mountedBoard, destination.element)) toast('本机找不到该对象，可能已删除或折叠')
+      setDestination(null)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [destination, mountedBoard])
   function update(patch: Partial<Paper>, id = latest.current.current) {
     const s = latest.current
     if (s.current !== id) return
@@ -251,6 +317,26 @@ function App({ start }: { start: Space }) {
     }
     const keys = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return
+      const viewing = board.current?.options.readonly
+      if (board.current && !(e.target as Element)?.closest('input,textarea,select,[contenteditable=true]') &&
+          !document.querySelector('[aria-modal=true],.frame-create,.gesture-layer,.ex-color-popup') &&
+          ((e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+            (['KeyR','Slash'].includes(e.code) || (!viewing && e.code === 'KeyS'))) ||
+           (viewing && e.key === 'Escape'))) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!e.repeat) {
+          if (e.code === 'Slash') toggleStats()
+          else if (e.code === 'KeyS') toggleSnap()
+          else toggleView()
+        }
+        return
+      }
+      if (viewing) {
+        // Keep browser shortcuts, but prevent editor hotkeys from changing tools or undo history.
+        if (!(e.target as Element)?.closest('input,select,textarea') && !['Tab','Enter',' '].includes(e.key)) e.stopPropagation()
+        return
+      }
       if ((e.metaKey||e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase()==='f' &&
           !(e.target as Element)?.closest('textarea,[contenteditable=true],input:not(.canvas-find input),[role=dialog]')) {
         e.preventDefault()
@@ -258,6 +344,7 @@ function App({ start }: { start: Space }) {
         return
       }
       if (e.key === 'Escape' && !(e.target as Element)?.closest('.outline-row input')) {
+        setGuide(false)
         setPanel(null)
         setZen(false)
       }
@@ -492,6 +579,7 @@ function App({ start }: { start: Space }) {
         'workspace studio ' +
         (space.grid ? 'dotted ' : '') +
         activeTheme +
+        (viewOnly ? ' view-only' : '') +
         (zen ? ' zen' : '') +
         (panel ? ' panel-open' : '') +
         (hints ? '' : ' hints-off') +
@@ -504,6 +592,11 @@ function App({ start }: { start: Space }) {
           e.preventDefault()
       }}
       onDropCapture={(e) => {
+        if (viewOnly) {
+          e.preventDefault()
+          e.stopPropagation()
+          return
+        }
         const file = e.dataTransfer.files[0]
         if (file && /\.(drawnix|json|excalidraw|md|markdown|xmind)$/i.test(file.name)) {
           e.preventDefault()
@@ -514,8 +607,11 @@ function App({ start }: { start: Space }) {
       style={{ '--gap': gap + 'px' } as React.CSSProperties}
     >
       <WorkspaceTools.Provider value={{find,minimap,toggleMap,laser,toggleLaser,hints,toggleHints}}>
+      <ElementLinks.Provider value={{paper:current.id,toast}}>
       <Drawnix
         key={current.id}
+        readOnly={viewOnly}
+        onSelectionChange={stats ? () => refreshSelection(v => v + 1) : undefined}
         value={current.children}
         viewport={current.viewport}
         initialToolState={{
@@ -535,9 +631,11 @@ function App({ start }: { start: Space }) {
         insertNote={() => insert(board.current!, [sticky()])}
         afterInit={(b) => {
           board.current = b
+          mountedPaper.current = current.id
           setMountedBoard(b)
           connectInk(b)
           installSceneTools(b)
+          installViewTools(b, () => snap.current)
           if (!current.viewport && current.children.length) {
             requestAnimationFrame(() => {
               if (board.current !== b) return
@@ -563,6 +661,7 @@ function App({ start }: { start: Space }) {
           )
         }}
       />
+      </ElementLinks.Provider>
       </WorkspaceTools.Provider>
       {mountedBoard && <SceneLayers board={mountedBoard}/>}
       {laser && <Laser close={()=>setLaser(false)}/>}
@@ -574,6 +673,17 @@ function App({ start }: { start: Space }) {
         }}
         onKeyUp={(e) => e.stopPropagation()}
       >
+        {viewOnly && (
+          <div className="view-exit dock">
+            <button onClick={toggleView} title="Esc · Alt R"><Icon name="eye" />退出只读浏览</button>
+            <button onClick={toggleStats} aria-label="画布统计" aria-pressed={stats} title="画布统计 · Alt /">
+              <Icon name="table" />
+            </button>
+          </div>
+        )}
+        {stats && mountedBoard && !panel && !laser && !zen &&
+          <CanvasStats board={mountedBoard} close={toggleStats} />}
+        {!viewOnly && <>
         <button className="exit-focus dock" onClick={() => setZen(false)}>
           <Icon name="focus" />
           退出专注
@@ -737,6 +847,10 @@ function App({ start }: { start: Space }) {
                 </button>
                 <ToolbarMode/>
                 <Action icon="search" onClick={find} hint="Ctrl F">查找画布文字</Action>
+                <Action icon="eye" onClick={toggleView} hint="Alt R">只读浏览</Action>
+                <Action icon="table" onClick={toggleStats} hint="Alt /">{stats ? '隐藏画布统计' : '画布统计'}</Action>
+                <Action icon="fit" onClick={toggleSnap} hint="Alt S">{snap.current ? '关闭对象吸附' : '开启对象吸附'}</Action>
+                <Action icon="help" onClick={() => { setPanel(null); setGuide(true) }}>新手引导</Action>
                 <div className="tablet-only tablet-projects">
                   <Action icon="export" onClick={()=>toggle('export')}>导出</Action>
                   <Action icon="outline" onClick={()=>toggle('outline')}>导图大纲</Action>
@@ -1059,6 +1173,9 @@ function App({ start }: { start: Space }) {
             </button>
           </div>
         )}
+        {!panel && !laser && !zen && (guide || (!current.children.length && hints && tool === PlaitPointerType.selection)) &&
+          <CanvasGuide key={current.id} requested={guide} close={() => setGuide(false)} />}
+        </>}
         {(message || busy) && (
           <div className="message" role="status">
             {busy ? '正在读取文件…' : message}

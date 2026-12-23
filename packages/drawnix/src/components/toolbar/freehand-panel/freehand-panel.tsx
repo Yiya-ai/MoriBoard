@@ -53,7 +53,7 @@ export const FreehandPanel: React.FC<FreehandPickerProps> = ({
   const board = useBoard();
   const mode = useBrushMode();
   const container = PlaitBoard.getBoardContainer(board);
-  const presets = freehandPresets.length ? freehandPresets : DEFAULT_FREEHAND_PRESETS;
+  const presets = mode.ink?.presets ?? (freehandPresets.length ? freehandPresets : DEFAULT_FREEHAND_PRESETS);
   const showPresets = board.pointer !== FreehandShape.eraser;
 
   const saveAndApplyPreset = (presetIndex: number) => {
@@ -99,10 +99,12 @@ export const FreehandPanel: React.FC<FreehandPickerProps> = ({
                 saveAndApplyPreset(presetIndex);
               }}
               onColorChange={(color) => {
-                onStrokeColorSelect(presetIndex, color);
+                if (mode.ink) mode.preset(presetIndex,{strokeColor:color});
+                else onStrokeColorSelect(presetIndex, color);
               }}
               onSizeChange={(size) => {
-                onStrokeWidthSelect(presetIndex, size);
+                if (mode.ink) mode.preset(presetIndex,{strokeWidth:size});
+                else onStrokeWidthSelect(presetIndex, size);
               }}
             />
           ))}

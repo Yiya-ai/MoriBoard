@@ -17,7 +17,7 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
   const [expanded,setExpanded] = useState(false)
   const mode = useBrushMode()
   const {variable,fill} = mode
-  const pens = presets.map((p,i)=>writingPreset(p,i,mode.classic))
+  const pens = mode.ink?.presets ?? presets.map((p,i)=>writingPreset(p,i,mode.classic))
   const current = pens[index] || DEFAULT_FREEHAND_PRESETS[0]
   useEffect(()=>{
     if (!expanded) return
@@ -37,7 +37,8 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
   return <aside className="ex-properties tablet-properties tablet-brush plait-board-attached" aria-label="画笔属性">
     <div className="compact-shape-actions" role="toolbar" aria-label="画笔快捷属性" aria-orientation="vertical">
       <div className="compact-stroke" onClick={()=>setExpanded(false)}>
-        <ColorPicker board={board} label="描边" color={current.strokeColor || '#1e1e1e'} onChange={strokeColor=>change({strokeColor})}/>
+        <ColorPicker board={board} label="描边" color={current.strokeColor || '#1e1e1e'}
+          onChange={strokeColor=>mode.ink ? mode.preset(index,{strokeColor}) : change({strokeColor})}/>
       </div>
       <div className="compact-fill" onClick={()=>setExpanded(false)}>
         <ColorPicker board={board} label="背景" background color={fill}

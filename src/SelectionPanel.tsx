@@ -3,7 +3,8 @@
 import { FrameActions } from './Frames'
 import { EmbedActions } from './Embeds'
 import { toggleSelectionLock, isLocked } from './objectLocks'
-import { LockedIcon, UnlockedIcon } from '../packages/drawnix/src/components/toolbar/draw-toolbar/icons'
+import { LockedIcon, UnlockedIcon, RectangleIcon, DiamondIcon, EllipseIcon } from '../packages/drawnix/src/components/toolbar/draw-toolbar/icons'
+import { canSwitchShapes, shapeKind, switchShapes } from './shapeSwitch'
 import { useState, type ReactNode } from 'react'
 import {
   canAddGroup, canRemoveGroup, deleteFragment, duplicateElements, getSelectedElements, PlaitBoard, Transforms,
@@ -20,12 +21,13 @@ import { getCurrentFill, getCurrentFontColor, getCurrentStrokeColor } from '../p
 import { setStrokeColor, setFillColor } from '../packages/drawnix/src/transforms/property'
 import { cornerOf, inkOf, textureOf, type Appearance } from '../packages/react-board/src/ink'
 import { FontControls } from './FontControls'
+import { ElementLinkButton } from './elementLink'
 import { StyleIcon, targets } from './InkPanel'
 import { ArrangeControls } from './ArrangeControls'
 import { ImageTools } from './ImageTools'
 import { Range } from '../packages/excalidraw/ui/Range'
 import { setDrawingStyle, draftElement } from './drawingDefaults'
-import { usePropertyKeys } from './propertyKeys'
+import { canTransferStyle, usePropertyKeys } from './propertyKeys'
 import './selection.css'
 import { TabletProperties, useTabletProperties } from './TabletProperties'
 
@@ -76,7 +78,7 @@ export function SelectionPanel({board,draft,onToolChange,dockRight,hasFill,hasTe
   const [expanded,setExpanded] = useState(false)
   const [collapsed,setCollapsed] = useState(false)
   const tablet = useTabletProperties()
-  const message=usePropertyKeys(board,!!draft)
+  const {message,transfer,hasStyle,autoWidth,widthMode}=usePropertyKeys(board,!!draft)
   const [,refresh]=useState(0)
   const setDraft=(patch:Parameters<typeof setDrawingStyle>[1])=>{
     if(onToolChange)return onToolChange(patch)
@@ -151,6 +153,11 @@ export function SelectionPanel({board,draft,onToolChange,dockRight,hasFill,hasTe
       {frame && <FrameActions key={first.id} board={board} element={first}/>}
       {!draft && selected.length===1 && first.moriEmbed && <EmbedActions board={board} element={first}/>}
       {!frame && <>
+      {!draft && canSwitchShapes(board,selected) && <Buttons label="切换形状" choices={[
+        ['切换为矩形',RectangleIcon,()=>switchShapes(board,'rectangle'),selected.every(e=>shapeKind(e)==='rectangle')],
+        ['切换为菱形',DiamondIcon,()=>switchShapes(board,'diamond'),selected.every(e=>shapeKind(e)==='diamond')],
+        ['切换为椭圆',EllipseIcon,()=>switchShapes(board,'ellipse'),selected.every(e=>shapeKind(e)==='ellipse')],
+      ]}/>}
       {strokePicker}
       {fillPicker}
       {canShade && <Buttons label="填充" choices={[
@@ -187,10 +194,23 @@ export function SelectionPanel({board,draft,onToolChange,dockRight,hasFill,hasTe
       {showDetails && <>
         {textPicker}
         <FontControls board={board}/>
+        {!draft && widthMode!==undefined && <Buttons label="文本宽度" choices={[
+          ['自动宽度',line('M3 5v14M21 5v14M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4'),autoWidth,widthMode],
+        ]}/>}
       </>}
       {!mind && <Opacity board={board} items={selected} onDraft={draft?opacity=>setDraft({opacity}):undefined}/>}
       </>}
       {!draft && <>
+        {selected.some(el=>canTransferStyle(board,el)) && <div role="group" aria-label="样式传递" className="ex-style-transfer">
+          <button type="button" className="ex-option" title="复制样式 · Ctrl/⌘ Alt C"
+            aria-keyshortcuts="Control+Alt+C Meta+Alt+C" onClick={()=>transfer('copy')}>
+            {line('M4 4h14v6H4zM18 7h3v7H11v3M9 17h4v5H9z')}复制样式
+          </button>
+          <button type="button" className="ex-option" title="粘贴样式 · Ctrl/⌘ Alt V" disabled={!hasStyle}
+            aria-keyshortcuts="Control+Alt+V Meta+Alt+V" onClick={()=>transfer('paste')}>
+            {line('M8 5H5v16h14V5h-3M8 3h8v4H8zM8 14l3 3 5-6')}粘贴样式
+          </button>
+        </div>}
         {selected.length===1 && PlaitDrawElement.isImage(first) && <ImageTools key={first.id} board={board} element={first}/>}
         {!mind && !frame && <ArrangeControls board={board}/>}
         {!mind && (canAddGroup(board)||canRemoveGroup(board)) && <Buttons label="组合" choices={[
@@ -204,7 +224,7 @@ export function SelectionPanel({board,draft,onToolChange,dockRight,hasFill,hasTe
           ['复制副本',line('M9 9h11v11H9zM5 15H3V3h12v2'),()=>duplicateElements(board)],
           ['删除所选',line('M4 6h16M10 6V3h4v3M6 6l1 15h10l1-15M10 10v7m4-7v7'),()=>deleteFragment(board)],
           ] as Choice[]:[]),
-        ]}>{extras}</Buttons>
+        ]}>{selected.length===1 && <ElementLinkButton element={first}/>}{extras}</Buttons>
       </>}
     </Island>}
     {message && <div role="status" className="ex-status">{message}</div>}

@@ -1,4 +1,33 @@
 /* Adapted from Excalidraw 9743fa54 ColorPicker and EyeDropper (MIT). */
+.ex-properties .ex-palette-tabs {
+  display:flex;gap:2px;background:var(--surface);border-radius:8px;
+  padding:3px;margin:0 26px 10px 0;
+}
+.ex-properties .ex-palette-actions {
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;
+}
+.ex-properties .ex-palette-actions .color-picker__heading {margin:0}
+.ex-properties :is(.ex-palette-tabs,.ex-palette-actions) button {
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  min-height:28px;padding:0 6px;border:0;border-radius:6px;background:transparent;font-size:12px;
+}
+.ex-properties .ex-palette-tabs button {flex:1}
+.ex-properties .ex-palette-tabs button[aria-pressed=true] {
+  background:var(--panel-bg);box-shadow:0 1px 4px #0001;
+}
+.ex-properties .ex-palette-actions button[aria-pressed=true] {color:var(--primary)}
+.ex-properties .ex-palette-actions button:disabled {opacity:.5;cursor:default}
+.ex-properties :is(.ex-palette-tabs,.ex-palette-actions) button:enabled:hover {background:var(--active);color:#34316b}
+.ex-properties .ex-empty-colors {font-size:12px;line-height:1.7;margin:18px 4px;opacity:.8}
+.ex-properties .ex-remove-color {
+  display:grid;place-items:center;position:absolute;right:-4px;top:-4px;
+  color:var(--ink);background:var(--panel-bg);border:1px solid var(--edge-color);
+  width:18px;height:18px;border-radius:50%;font:15px/1 sans-serif;
+}
+.ex-properties .compact-shape-actions .ex-colors .top-picks-dnd__tip {display:none}
+@media(pointer:coarse) {
+  .ex-properties :is(.ex-palette-tabs,.ex-palette-actions) button {min-height:36px}
+}
 .ex-properties .ex-colors {--color-primary:var(--primary);--color-gray-60:var(--ink)}
 .ex-properties .ex-colors .color-picker__button {touch-action:none}
 .ex-properties .ex-colors .color-picker__button.is-dnd-target {outline:2px solid var(--primary);outline-offset:2px}

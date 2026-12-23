@@ -74,6 +74,14 @@
 .ex-properties .ex-option:hover,.ex-properties .buttonList .tool-icon__icon:hover {background:#e7e5ed}
 .ex-properties .ex-option[aria-pressed=true] {background:var(--active);color:#403e6a}
 .ex-properties .ex-option:active {transform:translateY(1px)}
+.ex-properties .ex-style-transfer {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ex-properties .ex-style-transfer .ex-option {
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  width:100%;font-size:12px;white-space:nowrap;
+}
+.ex-style-transfer svg {width:16px;height:16px}
+.ex-style-transfer button:disabled {opacity:.45;cursor:default}
+@media(pointer:coarse){.ex-properties .ex-style-transfer .ex-option{min-height:44px}}
 .ex-properties button:focus-visible, .ex-properties input:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
 .ex-properties .ex-close {
   display:grid;

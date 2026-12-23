@@ -6,6 +6,8 @@ import { getStrokeWidthByElement } from '@plait/draw';
 import { getFreeDrawSvgPath } from './excalidraw-stroke';
 import { drawClassic } from './classic-stroke';
 import { normalizeDynamics } from './dynamics';
+import { isNib, smoothPressure } from './nibs';
+import { drawNib } from './nib-stroke';
 
 export class FreehandGenerator extends Generator<Freehand> {
   preview(element: Freehand) {
@@ -52,8 +54,13 @@ export class FreehandGenerator extends Generator<Freehand> {
       group.appendChild(path);
       return group;
     }
+    if (element.moriInkVersion === 1 && element.pressures?.length === element.points.length) {
+      const { smoothing } = normalizeDynamics(element.moriBrush === 'classic', element.moriDynamics);
+      element = { ...element, pressures: smoothPressure(element.pressures, smoothing) };
+    }
     if (element.moriBrush === 'classic') {
-      const g = drawClassic(this.board, element);
+      const g = drawClassic(this.board, element.moriPressure === 'constant' && element.pressures
+        ? { ...element, pressures: undefined } : element);
       g.setAttribute('data-mori-brush', 'classic');
       return g;
     }
@@ -70,6 +77,10 @@ export class FreehandGenerator extends Generator<Freehand> {
           fillStyle: 'solid',
         }),
       );
+    }
+    if (isNib(element.moriNib)) {
+      drawNib(group, element, element.moriNib, getStrokeColorByElement(this.board,element), getStrokeWidthByElement(element));
+      return group;
     }
     const path = document.createElementNS(ns, 'path');
     const constant = element.moriPressure === 'constant';

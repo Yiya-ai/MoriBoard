@@ -11,7 +11,7 @@ import { CanvasHints } from '../../../../../src/CanvasHints';
 import { createPortal } from 'react-dom';
 import { useTabletProperties } from '../../../../../src/TabletProperties';
 import { TabletBrush } from '../../../../../src/TabletBrush';
-import { useSimpleToolbar } from '../../../../../src/ToolbarMode';
+import { useSimpleToolbar, WorkspaceTools } from '../../../../../src/ToolbarMode';
 import { useExtraTool } from '../../../../../src/toolIndicator';
 import {
   handIcon, SelectionIcon, RectangleIcon, DiamondIcon, EllipseIcon, ArrowIcon, LineIcon,
@@ -124,6 +124,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
   const container = PlaitBoard.getBoardContainer(board) ?? null;
 
   const [freehandOpen, setFreehandOpen] = useState(false);
+  const laser = React.useContext(WorkspaceTools)?.laser;
   const [arrowOpen, setArrowOpen] = useState(false);
   const [shapeOpen, setShapeOpen] = useState(false);
   const showEraser = !tablet && !simple && compact && toolState.lastFreehandPointer === FreehandShape.eraser;
@@ -239,7 +240,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
             return (
               <Popover
                 key={index}
-                open={!tablet && (freehandOpen || checkCurrentPointerIsFreehand(board))}
+                open={!laser && !tablet && (freehandOpen || checkCurrentPointerIsFreehand(board))}
                 sideOffset={12}
                 onOpenChange={(open) => {
                   setFreehandOpen(open);
@@ -297,7 +298,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
             return (
               <Popover
                 key={index}
-                open={shapeOpen}
+                open={!laser && shapeOpen}
                 sideOffset={12}
                 onOpenChange={(open) => {
                   setShapeOpen(open);
@@ -344,7 +345,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
             return (
               <Popover
                 key={index}
-                open={arrowOpen}
+                open={!laser && arrowOpen}
                 sideOffset={12}
                 onOpenChange={(open) => {
                   setArrowOpen(open);

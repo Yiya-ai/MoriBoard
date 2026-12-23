@@ -6,7 +6,7 @@ import { Island } from '../../island';
 import Stack from '../../stack';
 import { SizeSlider } from '../../size-slider';
 import { useI18n } from '../../../i18n';
-import { ColorPicker } from '../../color-picker';
+import { ColorPicker } from '../../../../../excalidraw/ui/ColorPicker';
 import { useBoard } from '@plait-board/react-board';
 import { getFreehandDefaultStrokeColor } from '../../../plugins/freehand/utils';
 import {
@@ -14,7 +14,7 @@ import {
   MAX_FREEHAND_STROKE_WIDTH,
   MIN_FREEHAND_STROKE_WIDTH,
 } from '../../../plugins/freehand/type';
-import { isNoColor, isWhite } from '../../../utils/color';
+import { isWhite } from '../../../utils/color';
 
 const formatSize = (value: number) => {
   return value.toFixed(2).replace(/\.?0+$/, '');
@@ -184,16 +184,15 @@ export const FreehandStylePresetItem: React.FC<FreehandStylePresetItemProps> = (
                 onSizeChange(value);
               }}
             />
-            <ColorPicker
-              currentColor={preset.color}
-              hideOpacitySlider={true}
-              onColorChange={(selectedColor: string) => {
-                onColorChange(isNoColor(selectedColor) ? undefined : selectedColor);
-              }}
-              onOpacityChange={() => {
-                return;
-              }}
-            ></ColorPicker>
+            <div className="ex-properties freehand-colors">
+              <ColorPicker
+                board={board}
+                inline
+                label="笔预设"
+                color={swatchColor}
+                onChange={(color) => onColorChange(color === 'transparent' ? undefined : color)}
+              />
+            </div>
           </Stack.Col>
         </Island>
       </PopoverContent>

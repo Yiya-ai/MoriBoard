@@ -12,6 +12,7 @@ import { Freehand, FreehandShape } from './type';
 import { FreehandGenerator } from './freehand.generator';
 import { FreehandSmoother } from './smoother';
 import { readDynamics } from './dynamics';
+import { isNib, readNib } from './nibs';
 import { isTwoFingerMode } from '@plait-board/react-board';
 
 // Excalidraw 9743fa54 App.tsx (MIT): use raw positions, skip duplicate
@@ -29,6 +30,7 @@ export const withFreehandCreate = (board: PlaitBoard) => {
   let origin: PointerEvent | null = null;
   let lastContact: PointerEvent | null = null;
   let leftStart = false;
+  let straight = false;
   let frame: number | undefined;
 
   function preview() {
@@ -58,6 +60,10 @@ export const withFreehandCreate = (board: PlaitBoard) => {
       stroke.pressures = Array(points.length).fill(0.5);
     }
     if (Math.hypot(event.clientX - origin.clientX, event.clientY - origin.clientY) >= 8) leftStart = true;
+    if (straight && points.length > 1) {
+      points.pop();
+      stroke.pressures?.pop();
+    }
     points.push(point);
     stroke.pressures?.push(pressure(event));
     if (frame === undefined) frame = requestAnimationFrame(preview);
@@ -85,7 +91,8 @@ export const withFreehandCreate = (board: PlaitBoard) => {
     generator.destroy();
     if (stroke && origin && release && !PlaitBoard.isReadonly(board)) {
       const points = stroke.points;
-      const writing = origin.pointerType === 'pen' && (!stroke.fill || stroke.fill === 'transparent' || stroke.fill === 'none');
+      const writing = (origin.pointerType === 'pen' || !!stroke.moriNib) &&
+        (!stroke.fill || stroke.fill === 'transparent' || stroke.fill === 'none');
       const close = !writing && leftStart &&
         Math.hypot(release.clientX - origin.clientX, release.clientY - origin.clientY) < 8;
       // A stationary lift duplicates the last raw sample. Correct the
@@ -98,6 +105,10 @@ export const withFreehandCreate = (board: PlaitBoard) => {
         if (!close && end[0] === points[0][0] && end[1] === points[0][1]) {
           end[0] += 0.0001;
           end[1] += 0.0001;
+        }
+        if (straight && points.length > 1) {
+          points.pop();
+          stroke.pressures?.pop();
         }
         points.push(end);
         if (stroke.pressures) stroke.pressures.push(close ? stroke.pressures[0] : pressure(release));
@@ -133,11 +144,19 @@ export const withFreehandCreate = (board: PlaitBoard) => {
           // The window handlers below also cover unavailable capture.
         }
       }
-      const classic = localStorage.getItem('mori-brush-engine') === 'classic';
+      const engine = localStorage.getItem('mori-brush-engine');
+      const classic = engine === 'classic';
+      const settings = isNib(engine) ? readNib(engine) : undefined;
+      straight = !!settings?.straight;
       const precise = event.pointerType === 'pen' || event.pointerType === 'touch';
-      const options = getFreehandDrawOptions(board, precise && !classic);
+      const options = getFreehandDrawOptions(board, precise && !classic && !settings, settings?.presets);
       stroke = createFreehandElement(FreehandShape.feltTipPen, [position(event.clientX,event.clientY)], options);
-      stroke.moriDynamics = readDynamics(classic, precise);
+      stroke.moriDynamics = settings?.dynamics ?? readDynamics(classic, precise);
+      if (event.pointerType === 'pen') stroke.moriInkVersion = 1;
+      if (settings) {
+        stroke.moriNib = settings.nib;
+        if (settings.pattern !== 'solid') stroke.moriPattern = settings.pattern;
+      }
       if (classic) {
         stroke.moriBrush = 'classic';
         smoother = new FreehandSmoother({
@@ -146,11 +165,11 @@ export const withFreehandCreate = (board: PlaitBoard) => {
         });
         smoother.process([event.clientX,event.clientY], {timestamp:event.timeStamp});
       }
-      const fill = localStorage.getItem('mori-brush-fill');
+      const fill = settings?.fill ?? localStorage.getItem('mori-brush-fill');
       if (fill && (fill === 'transparent' || /^#[0-9a-f]{6}$/i.test(fill))) stroke.fill = fill;
-      const opacity = localStorage.getItem('mori-brush-opacity');
-      if (opacity && Number(opacity) >= 0 && Number(opacity) < 100) stroke.opacity = Number(opacity) / 100;
-      if (localStorage.getItem('mori-brush-pressure') === 'constant') {
+      const opacity = settings?.opacity ?? Number(localStorage.getItem('mori-brush-opacity') ?? 100);
+      if (opacity >= 0 && opacity < 100) stroke.opacity = opacity / 100;
+      if (settings ? !settings.variable || settings.pattern !== 'solid' : localStorage.getItem('mori-brush-pressure') === 'constant') {
         stroke.moriPressure = 'constant';
       } else if (event.pointerType === 'pen' && (event.pressure !== 0.5 || stroke.moriBrush === 'classic')) {
         stroke.pressures = [pressure(event)];

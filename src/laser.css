@@ -1,0 +1,49 @@
+.mori-laser .laser-bar,
+.mori-laser .laser-bar section {
+  display:flex;align-items:center;gap:4px;padding:5px;
+  background:#fff;color:#292930;box-shadow:var(--shadow-island,var(--shadow));
+  border-radius:10px;font:13px/1.4 system-ui,sans-serif;
+}
+.mori-laser .laser-bar {
+  position:fixed;top:calc(74px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;
+}
+.mori-laser .laser-bar button {
+  display:flex;align-items:center;justify-content:center;gap:7px;touch-action:manipulation;
+  min-height:34px;min-width:34px;padding:0 8px;cursor:pointer;border:0;
+  background:transparent;color:inherit;font:inherit;white-space:nowrap;
+  position:static;transform:none;box-shadow:none;border-radius:8px;
+}
+.mori-laser .laser-bar button span {display:flex}
+.mori-laser .laser-bar button > * {pointer-events:none}
+.mori-laser .laser-bar button:hover {background:#efeff6}
+.mori-laser .laser-bar button[aria-pressed=true],
+.mori-laser .laser-bar button[aria-expanded=true] {background:#e0dfff;color:#030064}
+.mori-laser .laser-bar i {border-radius:50%;width:12px;height:12px}
+.mori-laser .laser-bar section {
+  position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  width:min(266px,90vw);box-sizing:border-box;max-height:calc(100dvh - 204px);
+  padding:10px;gap:8px;flex-direction:column;align-items:stretch;overflow:auto;
+}
+.mori-laser .laser-row,.mori-laser .laser-width {display:flex;align-items:center;gap:4px}
+.mori-laser .laser-row button {flex:1}
+.mori-laser .laser-width {padding:0 5px;min-height:38px;gap:8px}
+.mori-laser .laser-width output {min-width:36px;text-align:right}
+.mori-laser .laser-width input {accent-color:#6965db;flex:1;min-width:0;touch-action:none}
+.mori-laser .laser-colors {display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.mori-laser .laser-colors button {padding:0}
+.mori-laser .laser-colors i,.mori-laser .laser-colors label {width:23px;height:23px;border-radius:50%}
+.mori-laser .laser-colors label {
+  align-self:center;justify-self:center;overflow:hidden;display:block;
+  background:conic-gradient(#f03e3e,#fcc419,#40c057,#15aabf,#7950f2,#e64980,#f03e3e);
+}
+.mori-laser .laser-colors input {opacity:0;width:100%;height:100%;cursor:pointer}
+.mori-laser .laser-colors label:focus-within {outline:2px solid #6965db;outline-offset:2px}
+.workspace:is(.dark,.starry) .laser-bar,
+.workspace:is(.dark,.starry) .laser-bar section {background:#292934;color:#eee}
+.workspace:is(.dark,.starry) .laser-bar button:hover {background:#49476e;color:#eee}
+@media(pointer:coarse) {
+  .mori-laser .laser-bar button {min-height:39px}
+}
+@media(max-width:960px) and (pointer:fine),(max-width:699px) {
+  .mori-laser .laser-bar {top:calc(119px + env(safe-area-inset-top))}
+}

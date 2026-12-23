@@ -1,0 +1,41 @@
+.workspace.studio.view-only .drawnix :is(.draw-toolbar,.app-toolbar,.theme-toolbar,.popup-toolbar,.freehand-style-list,.ex-properties,.HintViewer),
+.workspace.studio.view-only .ex-properties {display:none!important}
+.workspace.studio .mori-ui .view-exit {
+  position:absolute;top:max(var(--edge),env(safe-area-inset-top));left:50%;translate:-50% 0;
+  z-index:5;color:var(--accent);display:flex;align-items:center;padding:4px;min-height:42px;
+}
+.view-exit button[aria-pressed=true] {background:#ebe8ff}
+.mori-ui .view-stats {
+  position:absolute;right:var(--edge);bottom:78px;z-index:4;
+  width:max-content;min-width:206px;padding:6px 12px 11px;font-size:13px;
+}
+.mori-ui:has(.overview) .view-stats {bottom:236px}
+.view-stats header {display:flex;align-items:center;gap:7px;font-weight:600}
+.mori-ui .view-stats header button {margin-left:auto;margin-right:-6px}
+.view-stats dl {
+  display:grid;grid-template-columns:auto auto;gap:5px 14px;
+  border-top:var(--rim);padding-top:8px;margin:4px 0 0;
+}
+.view-stats dt {color:#727180}
+.view-stats dd {margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.mori-ui .view-guide {
+  position:absolute;top:calc(var(--edge) + 80px);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 32px);display:flex;gap:8px;align-items:start;
+  font-size:13px;line-height:1.75;color:#727185;pointer-events:none;z-index:3;
+}
+.view-guide > svg {margin-top:-13px;color:#9a92cd}
+.view-guide span {display:block}
+.view-guide strong {color:#6255bb;font-weight:500}
+.mori-ui .view-guide button {pointer-events:auto;margin-top:-5px}
+.workspace:is(.dark,.starry) .view-guide {color:#d1cee4}
+.workspace:is(.dark,.starry) .view-guide strong {color:#c6bcff}
+@media (max-height:600px) {
+  .mori-ui .view-guide {font-size:12px;line-height:1.4;top:76px}
+  .view-guide > svg {display:none}
+  .mori-ui:has(.overview) .view-stats {right:200px;bottom:112px}
+}
+@media (max-width:650px) {
+  .mori-ui .view-guide {font-size:12px;top:142px}
+  .mori-ui .view-stats {bottom:112px}
+  .mori-ui:has(.overview) .view-stats {bottom:272px}
+}

@@ -2,6 +2,7 @@ import { normalizeEmbedUrl } from './embedUrl.ts'
 import { fontChoices } from '../packages/react-text/src/fontChoices.ts'
 import { uid } from './uid.ts'
 import { normalizeDynamics } from '../packages/drawnix/src/plugins/freehand/dynamics.ts'
+import { isNib } from '../packages/drawnix/src/plugins/freehand/nibs.ts'
 import type { PlaitElement } from '@plait/core'
 
 type Item = Record<string, unknown>
@@ -164,9 +165,14 @@ export function fromExcalidraw(data: unknown): ImportResult {
           fill,
           ...style,
           ...(classic ? { moriBrush: 'classic' } : {}),
+          ...(!classic && isNib(extra.nib) ? { moriNib: extra.nib } : {}),
+          ...(extra.nib === 'ballpoint' && (extra.pattern === 'dotted' || extra.pattern === 'dashed')
+            ? { moriPattern: extra.pattern } : {}),
+          ...(extra.version === 1 ? { moriInkVersion: 1 } : {}),
           ...(constant ? { moriPressure: 'constant' } : {}),
           ...(raw.strokeOptions || extra.engine ? { moriDynamics: dynamics } : {}),
-          ...(!constant && pressures ? { pressures } : {}),
+          // Applying a constant style should not destroy a stylus trajectory.
+          ...(pressures ? { pressures } : {}),
         }
       }
       if (raw.elbowed || fill !== 'transparent') degraded.add(id)
@@ -232,7 +238,7 @@ export function fromExcalidraw(data: unknown): ImportResult {
         angle,
         opacity,
         points,
-        autoSize: false,
+        autoSize: !raw.containerId && raw.autoResize === true,
         text: {
           type: 'paragraph',
           align,

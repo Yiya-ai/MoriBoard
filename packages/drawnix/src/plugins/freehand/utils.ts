@@ -36,10 +36,11 @@ export function getFreehandPointers() {
   return [FreehandShape.feltTipPen, FreehandShape.eraser];
 }
 
-export const getFreehandDrawOptions = (board: PlaitBoard, precise = false) => {
+export const getFreehandDrawOptions = (board: PlaitBoard, precise = false, presets?: FreehandDrawOptions[]) => {
   const appState = (board as PlaitBoard & { appState?: FreehandAppState }).appState;
   const activePresetIndex = appState?.toolState?.activeFreehandPresetIndex || 0;
   const activePreset =
+    presets?.[activePresetIndex] ||
     appState?.toolState?.freehandPresets?.[activePresetIndex] ||
     DEFAULT_FREEHAND_PRESETS[activePresetIndex] ||
     DEFAULT_FREEHAND_PRESETS[0];

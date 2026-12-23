@@ -1,0 +1,70 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first()
+
+async function blank(p: Page) {
+  await p.goto('/', { waitUntil: 'networkidle' })
+  for (const label of ['切换画布', '新建画布', '空白画布']) await button(p, label).click()
+  await expect(p.locator('.blank')).toBeVisible()
+}
+
+async function drag(p: Page, x: number, y: number) {
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  await p.mouse.move(x + 160, y + 100, { steps: 12 })
+  await p.mouse.up()
+}
+
+test('只读浏览保留平移和历史，阻止绘图、删除和撤销', async ({ page: p }) => {
+  await blank(p)
+  await p.keyboard.press('2')
+  await drag(p, 335, 240)
+  const rect = p.locator('.element-host [plait-geometry]')
+  await expect(rect).toHaveCount(1)
+  const before = (await rect.boundingBox())!.x
+  await p.keyboard.press('Alt+r')
+  await expect(p.locator('.plait-board-container.readonly')).toBeVisible()
+  await expect(p.locator('.draw-toolbar')).toBeHidden()
+  await p.keyboard.press('Delete')
+  await p.keyboard.press('Control+z')
+  await p.keyboard.press('2')
+  await drag(p, 300, 430)
+  await expect(rect).toHaveCount(1)
+  await expect.poll(async () => (await rect.boundingBox())!.x - before).toBeGreaterThan(50)
+  await p.keyboard.press('Escape')
+  await expect(p.locator('.draw-toolbar')).toBeVisible()
+  await p.mouse.click(310, 420)
+  await p.keyboard.press('Control+z')
+  await expect(rect).toHaveCount(0)
+})
+
+test('统计实时跟随画布和选区，可关闭并从菜单找回新手引导', async ({ page: p }) => {
+  await blank(p)
+  const guide = p.locator('.view-guide')
+  await expect(guide).toBeVisible()
+  await button(p, '关闭新手引导').click()
+  await expect(guide).toHaveCount(0)
+  await button(p, '切换画布').click()
+  await button(p, '新手引导').click()
+  await expect(guide).toBeVisible()
+  await button(p, '关闭新手引导').click()
+  await p.keyboard.press('Alt+/')
+  const stats = p.locator('.view-stats')
+  await expect(stats.locator('dd').first()).toHaveText('0')
+  await p.keyboard.press('2')
+  await drag(p, 340, 230)
+  await expect(stats.locator('dd').first()).toHaveText('1')
+  await p.mouse.click(325, 510)
+  await p.keyboard.press('Control+a')
+  await expect(stats).toContainText('选区尺寸')
+  await expect(stats.locator('dd').nth(3)).toHaveText('1')
+  await expect(stats.locator('dd').last()).toHaveText(/^\d+ × \d+$/)
+  await p.mouse.click(325, 510)
+  await expect(stats).not.toContainText('选区尺寸')
+  await button(p, '关闭画布统计').click()
+  await expect(stats).toHaveCount(0)
+  await button(p, '切换画布').click()
+  await p.getByRole('button', { name: /^只读浏览/ }).click()
+  await button(p, '退出只读浏览').click()
+  await expect(p.locator('.draw-toolbar')).toBeVisible()
+})
