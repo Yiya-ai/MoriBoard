@@ -45,6 +45,8 @@ test('手绘生成可编辑对象，油漆桶填充、撤销，套索多选和�
   await p.mouse.click(460,350)
   const filled=p.locator('.element-host [fill="#b2f2bb"]')
   await expect(filled.first()).toBeVisible()
+  // Plait restores the board selection on the next event loop turn.
+  await expect(p.locator('.plait-board-container.focused')).toBeVisible()
   await p.keyboard.press('Escape')
   await expect(layer(p)).toHaveCount(0)
   await p.keyboard.press('Control+z')

@@ -22,5 +22,6 @@ jobs:
       - run: docker compose config --quiet
       - run: docker build -t yiya:ci .
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --workers=2 --grep-invert frameClipboard --reporter=line
       # Clipboard operations use the system clipboard across browser contexts.
-      - run: npm run test:e2e -- --workers=1 --reporter=line
+      - run: npm run test:e2e -- --workers=1 --grep frameClipboard --reporter=line

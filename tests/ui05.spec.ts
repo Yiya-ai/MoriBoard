@@ -123,8 +123,11 @@ test('图形手柄调整大小、旋转、撤销与保留连线',async({page:p})
 
 
 test('避开靠左的节点，修改绑定连线，窄屏可收起面板',async({page:p})=>{
+  await p.setViewportSize({width:1200,height:900})
   await template(p,'流程图')
   const left=p.getByText('提交方案',{exact:true}).first()
+  // Wait for fitViewport to bring the first node into the left panel area.
+  await expect.poll(async()=> (await left.boundingBox())?.x ?? Infinity).toBeLessThan(290)
   await left.click()
   await expect(p.locator('.ex-properties.dock-right')).toBeVisible()
   await p.mouse.click(700,720)
