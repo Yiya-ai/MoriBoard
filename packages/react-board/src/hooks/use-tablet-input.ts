@@ -94,6 +94,7 @@ export function useTabletInput(board: PlaitBoard) {
     const fingers = new Map<number, Contact>();
     const palms = new Set<number>();
     let pen: PointerEvent | null = null;
+    let penStart = 0;
     let navigating = false;
     let pending: PointerEvent | null = null;
     let drawing: PointerEvent | null = null;
@@ -118,10 +119,14 @@ export function useTabletInput(board: PlaitBoard) {
     type Pair = ReturnType<typeof center>;
     let pinch: { origin: Pair; zoom: number; x: number; y: number; left: number; top: number } | undefined;
     let latest: Pair | undefined;
+    let completePairPending = false;
+    let pairMoved = false;
+    let scaling = false;
     let frame: number | undefined;
     function beginPair(origin: Pair) {
       allowSinglePan = false;
       if (pinch) return;
+      pairMoved = scaling = false;
       const {left,top} = PlaitBoard.getBoardContainer(board).getBoundingClientRect();
       const [x,y] = getViewportOrigination(board) ?? [0,0];
       const zoom = board.viewport.zoom;
@@ -129,19 +134,29 @@ export function useTabletInput(board: PlaitBoard) {
     }
     function applyPair() {
       frame = undefined;
+      completePairPending = false;
       if (!pinch || !latest) return;
       const {x,y,left,top,origin} = pinch;
-      const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinch.zoom * latest.span / origin.span));
+      // While translating, a pixel or two of finger jitter shouldn't zoom
+      // the entire page. Once a pinch starts, keep its full precision.
+      if (Math.abs(latest.span - origin.span) > 2) scaling = true;
+      const zoom = scaling
+        ? Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinch.zoom * latest.span / origin.span))
+        : pinch.zoom;
       BoardTransforms.updateViewport(board, [
         x-(latest.x-left)/zoom, y-(latest.y-top)/zoom,
       ], zoom);
       latest = undefined;
     }
-    function updatePair(pair: Pair) {
-      if (!pinch) return;
+    function updatePair(pair: Pair, completePair = false) {
+      // Safari may report a complete pair and just one pointer update in
+      // the same frame. Prefer the snapshot, then allow pointer-only frames.
+      if (!pinch || (completePairPending && !completePair)) return;
       if (tapEligible && Math.abs(pair.span-pinch.origin.span) < TAP_SLOP &&
           Math.hypot(pair.x-pinch.origin.x,pair.y-pinch.origin.y) < TAP_SLOP) return;
       tapEligible = false;
+      completePairPending = completePair;
+      pairMoved = true;
       latest = pair;
       if (frame === undefined) frame = requestAnimationFrame(applyPair);
     }
@@ -150,6 +165,7 @@ export function useTabletInput(board: PlaitBoard) {
       frame = undefined;
       if (commit) applyPair();
       latest = pinch = undefined;
+      completePairPending = pairMoved = scaling = false;
     }
 
     function cancelTool() {
@@ -236,6 +252,7 @@ export function useTabletInput(board: PlaitBoard) {
         if (pen && surface) surface.cancel();
         surface = layer;
         pen = e;
+        penStart = e.timeStamp;
         if (layer) return layer.startLasso?.(e);
         drawing = e;
         if (startsBox(e)) {
@@ -247,7 +264,10 @@ export function useTabletInput(board: PlaitBoard) {
       // Palm contacts remain excluded until lifted, including after a pen up.
       // A large contact patch can be a normal fingertip on an iPad.
       // Reject fingers by overlap with Pencil contact, never by radius alone.
-      if (pen) {
+      // A fresh down supersedes an old contact whose up was lost. Keep
+      // an established two-finger drag intact if a palm lands beside it.
+      palms.delete(e.pointerId);
+      if (pen || (pairMoved && fingers.size === 2 && !fingers.has(e.pointerId))) {
         palms.add(e.pointerId);
         stop(e);
         return;
@@ -290,6 +310,7 @@ export function useTabletInput(board: PlaitBoard) {
 
     function move(e: PointerEvent) {
       if (e.pointerType === 'pen' && e.pointerId === pen?.pointerId) {
+        if (e.timeStamp < penStart) return stop(e);
         if (surface) return;
         // A single zero-pressure sample is not a lift. Without capture, give
         // the next contact sample a chance to arrive before recovering a lost up.
@@ -313,7 +334,12 @@ export function useTabletInput(board: PlaitBoard) {
       const contact = fingers.get(e.pointerId);
       if (!contact) return;
       const [first, second] = fingers.values();
-      if (tapEligible && distance(e,contact.start) < TAP_SLOP) return stop(e);
+      if (tapEligible && distance(e,contact.start) < TAP_SLOP) {
+        // The other finger may cross the tap threshold first. Pair it with
+        // this finger's current coordinates, even before starting a drag.
+        if (second) contact.last = e;
+        return stop(e);
+      }
       tapEligible = false;
       tap = null;
       const before = contact.last;
@@ -348,6 +374,7 @@ export function useTabletInput(board: PlaitBoard) {
     function finish(e: PointerEvent) {
       if (palms.delete(e.pointerId)) return stop(e);
       const hadPen = pen?.pointerId === e.pointerId;
+      if (hadPen && e.timeStamp < penStart) return stop(e);
       const contact = fingers.get(e.pointerId);
       if (!hadPen && !contact) return;
       // Some browsers coalesce a fast drag's final movement into the release.
@@ -428,8 +455,11 @@ export function useTabletInput(board: PlaitBoard) {
         if (e.type !== 'touchmove') endPair(e.type !== 'touchcancel');
         return;
       }
-      const [a,b] = Array.from(e.touches);
-      if ([a,b].some(t => (t as Touch & {touchType?: string}).touchType === 'stylus')) return;
+      const [a,b] = e.touches;
+      const surfaceElement = e.currentTarget;
+      if (!(surfaceElement instanceof Element) || [a,b].some(t =>
+        (t as Touch & {touchType?: string}).touchType === 'stylus' ||
+        !(t.target instanceof Node) || !surfaceElement.contains(t.target))) return;
       if (e.cancelable) e.preventDefault();
       const pair = center(a,b);
       if (!pinch) {
@@ -438,7 +468,7 @@ export function useTabletInput(board: PlaitBoard) {
         navigating = true;
         beginPair(pair);
       } else if (e.type === 'touchmove') {
-        updatePair(pair);
+        updatePair(pair, true);
       }
     }
 

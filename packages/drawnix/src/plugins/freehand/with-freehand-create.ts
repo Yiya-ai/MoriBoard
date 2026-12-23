@@ -42,6 +42,10 @@ export const withFreehandCreate = (board: PlaitBoard) => {
 
   function sample(event: PointerEvent, offset: Point) {
     if (!origin || !stroke) return;
+    // IDs can be reused immediately. Equal timestamps may still be distinct
+    // turns of the same stroke on a reduced-precision clock.
+    if (origin.pointerType === 'pen' && (event.timeStamp < origin.timeStamp ||
+        (event.type === 'pointermove' && !event.buttons && !event.pressure))) return;
     if (lastContact?.clientX === event.clientX && lastContact.clientY === event.clientY) return;
     lastContact = event;
     const screen: Point = [event.clientX, event.clientY];
@@ -184,14 +188,13 @@ export const withFreehandCreate = (board: PlaitBoard) => {
     if (!origin) return pointerMove(event);
     if (event.pointerId !== origin.pointerId) return;
     if (origin.pointerType !== 'pen' && isTwoFingerMode(board)) return complete();
-    if (origin.pointerType === 'pen' && !event.buttons && !event.pressure) return;
+    // A hover parent can contain the final in-contact samples of a stroke.
     collect(event);
   };
 
   board.globalPointerMove = (event: PointerEvent) => {
     if (origin?.pointerType === 'pen' && origin.pointerId === event.pointerId &&
-        !event.composedPath().includes(PlaitBoard.getViewportContainer(board)) &&
-        (event.buttons || event.pressure)) {
+        !event.composedPath().includes(PlaitBoard.getViewportContainer(board))) {
       collect(event);
     }
     globalPointerMove(event);
@@ -204,7 +207,12 @@ export const withFreehandCreate = (board: PlaitBoard) => {
 
   function release(event: PointerEvent) {
     if (origin?.pointerId !== event.pointerId) return;
-    if (origin.pointerType === 'pen') collect(event);
+    // Missing-up recovery passes a move already consumed by collect().
+    // Replaying its batch would retrace the last bend of the stroke.
+    if (origin.pointerType === 'pen') {
+      if (event.type !== 'pointerup') return complete(lastContact ?? origin);
+      collect(event);
+    }
     complete(event);
   }
 
