@@ -19,7 +19,7 @@ export function installSceneTools(board:PlaitBoard){
   installLocks(board)
 }
 
-export function SceneMenu({board}:Props){
+export function SceneMenu({board,laser,groupedSelection}:Props & {laser?:React.ReactNode;groupedSelection:boolean}){
   if(PlaitBoard.isReadonly(board))return null
   const locked=board.children.filter(e=>e.locked)
   const selected=getSelectedElements(board)
@@ -28,8 +28,9 @@ export function SceneMenu({board}:Props){
     {canWrapSelection(board) && <MenuItem icon={frameToolIcon} onSelect={()=>wrapSelection(board)}>选区创建画框</MenuItem>}
     <MenuItem icon={EmbedIcon} onSelect={()=>openEmbed(board)}>嵌入网页</MenuItem>
     <MenuItem icon={drawShapeToolIcon} aria-label="手绘转形状" shortcut="Shift X" onSelect={()=>startGesture(board,'shape')}>手绘转形状</MenuItem>
+    {laser}
     <MenuItem icon={bucketFillIcon} aria-label="油漆桶填充" shortcut="B" onSelect={()=>startGesture(board,'bucket')}>油漆桶填充</MenuItem>
-    <MenuItem icon={LassoIcon} onSelect={()=>startGesture(board,'lasso')}>套索选择</MenuItem>
+    {!groupedSelection && <MenuItem icon={LassoIcon} onSelect={()=>startGesture(board,'lasso')}>套索选择</MenuItem>}
     {!!selected.length && <MenuItem icon={LockedIcon} aria-label="锁定所选" shortcut="Ctrl Shift L" onSelect={()=>toggleSelectionLock(board)}>锁定所选</MenuItem>}
     {!!locked.length && <MenuItem icon={UnlockedIcon} onSelect={()=>setLock(board,locked,false)}>全部解锁</MenuItem>}
     <hr/>

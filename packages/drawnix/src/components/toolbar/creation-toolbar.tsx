@@ -5,6 +5,8 @@ import { ToolButton } from '../tool-button';
 import { MindIcon, ShapeIcon, ExtraToolsIcon } from '../icons';
 import { IconButton } from './draw-toolbar/IconButton';
 import { ToolPopover } from './draw-toolbar/ToolPopover';
+import { StickyButton } from './draw-toolbar/StickyButton';
+import { startGesture, stopGesture } from '../../../../../src/GestureTools';
 import { LockButton } from './draw-toolbar/LockButton';
 import { folded, useToolbar } from './draw-toolbar/useToolbar';
 import { CanvasHints } from '../../../../../src/CanvasHints';
@@ -15,7 +17,7 @@ import { useSimpleToolbar, WorkspaceTools } from '../../../../../src/ToolbarMode
 import { useExtraTool } from '../../../../../src/toolIndicator';
 import {
   handIcon, SelectionIcon, RectangleIcon, DiamondIcon, EllipseIcon, ArrowIcon, LineIcon,
-  FreedrawIcon, TextIcon, ImageIcon, EraserIcon, stickyNoteToolIcon,
+  FreedrawIcon, TextIcon, ImageIcon, EraserIcon,
 } from './draw-toolbar/icons';
 import { useBoard } from '@plait-board/react-board';
 import {
@@ -27,10 +29,12 @@ import {
 } from '@plait/core';
 import { MindPointerType } from '@plait/mind';
 import { BoardCreationMode, setCreationMode } from '@plait/common';
-import { ArrowLineShape, BasicShapes, DrawPointerType, VectorLinePointerType, FlowchartSymbols } from '@plait/draw';
+import { ArrowLineShape, BasicShapes, DrawPointerType, VectorLinePointerType, VectorLineShape, FlowchartSymbols } from '@plait/draw';
 import { FreehandPanel } from './freehand-panel/freehand-panel';
 import { ShapePicker, SHAPES } from '../shape-picker';
 import { ArrowPicker, ARROWS } from '../arrow-picker';
+import { drawingLineShape, setDrawingLineShape } from '../../../../../src/drawingDefaults';
+
 import React, { useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '../popover/popover';
 import { FreehandShape } from '../../plugins/freehand/type';
@@ -44,6 +48,12 @@ import { ExtraToolsButton } from './extra-tools/extra-tools-button';
 import { addImage } from '../../utils/image';
 import { Translations, useI18n } from '../../i18n';
 
+
+const curvedLineIcon = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+    <path d="M3 17 C5 2 19 22 21 7" />
+  </svg>
+);
 
 export enum PopupKey {
   'shape' = 'shape',
@@ -59,10 +69,6 @@ type AppToolButtonProps = {
   icon: React.ReactNode;
   pointer?: DrawnixPointerType;
   key?: PopupKey | 'image' | 'extra-tools';
-};
-
-const isBasicPointer = (pointer: string) => {
-  return pointer === PlaitPointerType.hand || pointer === PlaitPointerType.selection;
 };
 
 // Excalidraw Toolbar.tsx order plus Drawnix mind maps and its shape library.
@@ -117,15 +123,36 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
   const { appState, setAppState } = useDrawnix();
   const toolState = appState.toolState;
   const { t } = useI18n();
-  const { locked, setLocked, compact: foldedLayout } = useToolbar(board, insertNote);
+  const { locked, setLocked, compact: foldedLayout, setPreferLasso } = useToolbar(board, insertNote);
   const simple=useSimpleToolbar();
   const compact=simple || foldedLayout;
   const tablet = useTabletProperties();
+  const groupedSelection = tablet || matchMedia('(pointer: coarse)').matches;
   const container = PlaitBoard.getBoardContainer(board) ?? null;
 
   const [freehandOpen, setFreehandOpen] = useState(false);
   const laser = React.useContext(WorkspaceTools)?.laser;
   const [arrowOpen, setArrowOpen] = useState(false);
+  const [lineOpen, setLineOpen] = useState(false);
+  const lineShape = drawingLineShape(board);
+  const chooseLine = (shape: VectorLineShape) => {
+    setDrawingLineShape(board, shape);
+    setCreationMode(board, BoardCreationMode.drawing);
+    BoardTransforms.updatePointerType(board, VectorLinePointerType.vectorLine);
+    updateToolState({pointer: VectorLinePointerType.vectorLine});
+    setLineOpen(false);
+    setArrowOpen(false);
+  };
+  const lineChoices = (
+    <>
+      <IconButton icon={LineIcon} title="直线与折线" aria-label="直线与折线"
+        checked={board.pointer === VectorLinePointerType.vectorLine && lineShape === VectorLineShape.straight}
+        onPointerUp={() => chooseLine(VectorLineShape.straight)} />
+      <IconButton icon={curvedLineIcon} title="平滑曲线" aria-label="平滑曲线"
+        checked={board.pointer === VectorLinePointerType.vectorLine && lineShape === VectorLineShape.curve}
+        onPointerUp={() => chooseLine(VectorLineShape.curve)} />
+    </>
+  );
   const [shapeOpen, setShapeOpen] = useState(false);
   const showEraser = !tablet && !simple && compact && toolState.lastFreehandPointer === FreehandShape.eraser;
   const penPointer = showEraser ? FreehandShape.eraser : FreehandShape.feltTipPen;
@@ -152,6 +179,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
     if (!container) {
       return;
     }
+    if (toolState.pointer !== VectorLinePointerType.vectorLine) setLineOpen(false);
     if (isFreehandPointer(toolState.pointer)) {
       setFreehandOpen(true);
       setArrowOpen(false);
@@ -228,8 +256,10 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
           if (!tablet && appState.isMobile && button.pointer === PlaitPointerType.hand) {
             return null;
           }
-          if (tablet && (button.pointer === PlaitPointerType.selection || button.pointer === FreehandShape.feltTipPen)) {
+          if ((groupedSelection && button.pointer === PlaitPointerType.selection) ||
+              (tablet && button.pointer === FreehandShape.feltTipPen)) {
             return <ToolPopover key={index} pointer={button.pointer} current={current}
+              onPreference={button.pointer === PlaitPointerType.selection ? setPreferLasso : undefined}
               activate={pointer => {
                 setCreationMode(board, BoardCreationMode.drawing);
                 BoardTransforms.updatePointerType(board, pointer);
@@ -313,7 +343,8 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
                     icon={compact ? lastShapeButton?.icon || button.icon : ExtraToolsIcon}
                     title={button.titleKey ? t(button.titleKey) : 'Shape'}
                     aria-label={button.titleKey ? t(button.titleKey) : 'Shape'}
-                    onPointerDown={() => {
+                    aria-expanded={shapeOpen}
+                    onPointerUp={() => {
                       setShapeOpen(!shapeOpen);
                       if (isShapeMenuPointer(board.pointer)) {
                         BoardTransforms.updatePointerType(board, board.pointer);
@@ -341,6 +372,28 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
               </Popover>
             );
           }
+          if (button.pointer === VectorLinePointerType.vectorLine) {
+            const title = lineShape === VectorLineShape.curve ? '平滑曲线 — L' : button.title;
+            return (
+              <Popover key={index} open={!laser && lineOpen && !compact} sideOffset={12} onOpenChange={setLineOpen}>
+                <PopoverTrigger asChild>
+                  <IconButton className="ToolIcon--foldable"
+                    icon={lineShape === VectorLineShape.curve ? curvedLineIcon : LineIcon}
+                    keyBindingLabel="L" title={title} aria-label={title} aria-keyshortcuts="L"
+                    aria-expanded={lineOpen} checked={!current && board.pointer === button.pointer}
+                    onPointerUp={() => {
+                      chooseLine(lineShape);
+                      setLineOpen(!lineOpen);
+                    }} />
+                </PopoverTrigger>
+                <PopoverContent container={container} initialFocus={-1}>
+                  <div className="tool-popover-content plait-board-attached" role="group" aria-label="线条路径">
+                    {lineChoices}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            );
+          }
           if (button.key === PopupKey.arrow) {
             return (
               <Popover
@@ -358,7 +411,9 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
                     keyBindingLabel="A"
                     title={button.titleKey ? t(button.titleKey) : ''}
                     aria-label={button.titleKey ? t(button.titleKey) : ''}
-                    onPointerDown={() => {
+                    aria-keyshortcuts="A"
+                    aria-expanded={arrowOpen}
+                    onPointerUp={() => {
                       setArrowOpen(!arrowOpen);
                       if (isArrowLinePointer(board)) {
                         BoardTransforms.updatePointerType(board, board.pointer);
@@ -381,7 +436,9 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
                         lastArrowPointer: pointer as ArrowLineShape,
                       });
                     }}
-                  ></ArrowPicker>
+                  >
+                    {compact && lineChoices}
+                  </ArrowPicker>
                 </PopoverContent>
               </Popover>
             );
@@ -389,14 +446,14 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
           if (button.key === 'extra-tools') {
             return (
               <React.Fragment key={index}>
-                {insertNote && !simple && <IconButton icon={stickyNoteToolIcon} title="插入便签 — N"
-                  className="insert-note" aria-label="插入便签" keyBindingLabel="N" onSelect={insertNote} />}
+                {insertNote && !simple && <StickyButton insertNote={insertNote} />}
                 {tablet && !simple && <span className="App-toolbar__divider tablet-end" aria-hidden />}
                 <ExtraToolsButton current={tablet && (current === 'shape' || current === 'lasso') ? undefined : current}
                   tablet={tablet} simple={simple} folded={foldedLayout} locked={locked}
                   toggleLock={()=>setLocked(v=>!v)} onNote={insertNote}
                   showHand={simple || (!tablet && appState.isMobile)}
                   activate={pointer=>{
+                    if (pointer === VectorLinePointerType.vectorLine) return chooseLine(VectorLineShape.straight);
                     setCreationMode(board,BoardCreationMode.drawing);
                     BoardTransforms.updatePointerType(board,pointer);
                     updateToolState({pointer,...(isFreehandPointer(pointer)?{lastFreehandPointer:pointer as DrawnixFreehandPointer}:{})});
@@ -413,12 +470,31 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
           }
           const title = button.titleKey ? t(button.titleKey) : button.title || '';
           const pointer = button.pointer;
+          if (pointer === PlaitPointerType.selection) {
+            // Excalidraw Tools.tsx SelectionToolButton: only a second physical
+            // press toggles lasso. Enter, Space and assistive clicks select.
+            const selected = !current && !laser && board.pointer === pointer;
+            return <IconButton key={index} icon={SelectionIcon} className="selection-pointer"
+              data-testid="toolbar-selection" data-tool-group="desktop-selection"
+              keyBindingLabel="V" aria-keyshortcuts="V 1" title={title} aria-label={title}
+              checked={selected} onPointerDown={kind => {
+                if (selected && kind) startGesture(board, 'lasso');
+                else {
+                  stopGesture(board);
+                  BoardTransforms.updatePointerType(board, pointer);
+                }
+                updateToolState({ pointer });
+              }}/>;
+          }
           if (pointer === MindPointerType.mind) {
             return (
               <React.Fragment key={index}>
                 <span className="App-toolbar__divider" aria-hidden />
                 <ToolButton type="radio" icon={button.icon} title={title} aria-label={title}
                   keyBindingLabel="M" checked={isChecked(button)}
+                  onChange={({pointerType}) => {
+                    if (!pointerType) { onPointerDown(pointer); onPointerUp(); }
+                  }}
                   onPointerDown={() => onPointerDown(pointer)} onPointerUp={onPointerUp} />
               </React.Fragment>
             );
@@ -436,7 +512,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
               onSelect={button.key === 'image' ? () => addImage(board) : undefined}
               onPointerDown={() => {
                 if (!pointer) return;
-                if (isBasicPointer(pointer)) {
+                if (pointer === PlaitPointerType.hand) {
                   BoardTransforms.updatePointerType(board, pointer);
                   updateToolState({ pointer });
                 } else if (pointer === BasicShapes.text) {

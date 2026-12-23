@@ -1,0 +1,25 @@
+.workspace .eraser-options {
+  display:flex;gap:4px;position:fixed;left:50%;transform:translateX(-50%);
+  top:calc(70px + env(safe-area-inset-top));z-index:4;padding:5px;
+  background:var(--surface,#fff);box-shadow:var(--shadow-island,var(--shadow));border-radius:10px;
+}
+.workspace:has(.freehand-style-list) .eraser-options {margin-top:58px}
+.workspace .eraser-options button {
+  padding:0 13px;min-height:34px;background:transparent;border:0;border-radius:8px;
+  font:13px system-ui;color:var(--ink,#292930);touch-action:manipulation;cursor:pointer;white-space:nowrap;
+}
+.workspace .eraser-options button:hover {background:#efeff6;color:#292930}
+.workspace .eraser-options button[aria-pressed=true] {background:#e0dfff;color:#030064}
+.workspace:has(.eraser-options) .drawnix .HintViewer {display:none}
+@media(pointer:coarse) {
+  .workspace .eraser-options button {min-height:40px;min-width:60px}
+}
+@media(pointer:coarse) and (min-width:700px) and (min-height:520px) {
+  .workspace .draw-toolbar .insert-eraser {anchor-name:--eraser}
+  .workspace:not(:has(.simple-toolbar)) .eraser-options {
+    position-anchor:--eraser;left:anchor(center,50%);top:anchor(bottom,60px);margin-top:16px;
+  }
+}
+@media(max-width:960px) and (pointer:fine),(max-width:699px) {
+  .workspace .eraser-options {top:calc(119px + env(safe-area-inset-top))}
+}

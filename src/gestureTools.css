@@ -1,6 +1,7 @@
 .gesture-layer {position:fixed;inset:0;z-index:2;touch-action:none;user-select:none;cursor:crosshair}
 .gesture-layer>svg {pointer-events:none}
-.workspace:has(.gesture-layer) .drawnix .ex-properties{display:none}
+.gesture-layer[data-persistent] {pointer-events:none}
+.workspace:has(.gesture-layer:not([data-persistent])) .drawnix .ex-properties{display:none}
 .gesture-layer .ex-properties {cursor:default}
 .gesture-options{display:flex;align-items:center;gap:12px;position:fixed;top:70px;left:50%;
   transform:translateX(-50%);font:12px/1.5 'Segoe UI','Microsoft YaHei',sans-serif;

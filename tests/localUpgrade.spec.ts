@@ -14,6 +14,12 @@ test.beforeEach(async ({ context, baseURL }) => {
   })
 })
 
+// Wait for in-flight redirected assets before Playwright disposes the
+// context request client. A visible canvas may still have pending fonts.
+test.afterEach(async ({ context }) => {
+  await context.unrouteAll({ behavior: 'wait' })
+})
+
 async function workspace(page: Page) {
   return page.evaluate(() => new Promise<{ boards: { id: string }[], current: string, notes: unknown[] }>((resolve, reject) => {
     const request = indexedDB.open('MoriBoard')

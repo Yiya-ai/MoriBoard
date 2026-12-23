@@ -54,7 +54,7 @@ export const AppToolbar = ({openWorkspaceFile}:{openWorkspaceFile?:()=>void}) =>
               icon={MenuIcon}
               title={t('general.menu')}
               aria-label={t('general.menu')}
-              onPointerDown={() => {
+              onPointerUp={() => {
                 setAppMenuOpen(!appMenuOpen);
               }}
             />

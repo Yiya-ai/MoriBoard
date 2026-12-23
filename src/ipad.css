@@ -74,7 +74,7 @@
   .workspace.studio .drawnix .draw-toolbar .insert-eraser {order:1}
   .workspace.studio .drawnix .draw-toolbar .tablet-end {order:2}
   .workspace.studio .drawnix .draw-toolbar .tablet-extra {order:3}
-  .workspace.studio:not(.panel-open) .drawnix .HintViewer {display:block}
+  .workspace.studio:not(.panel-open,.hints-off,.laser-on) .drawnix .HintViewer {display:block}
   .workspace.studio .mori-ui .identity,.workspace.studio .mori-ui .right {top:var(--ipad-top)}
   .workspace.studio .mori-ui .identity {left:max(16px,env(safe-area-inset-left))}
   .workspace.studio .mori-ui .identity button {width:36px;height:36px;padding:0}

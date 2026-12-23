@@ -1,7 +1,6 @@
-import classNames from 'classnames';
 import { Island } from './island';
 import './shape-picker.css';
-import { ToolButton } from './tool-button';
+import { IconButton } from './toolbar/draw-toolbar/IconButton';
 import {
   RectangleIcon,
   EllipseIcon,
@@ -144,45 +143,66 @@ export type ShapePickerProps = {
   onPointerUp: (pointer: DrawPointerType) => void;
 };
 
+const aliases: Record<string, string> = {
+  rectangle: '矩形 正方形 处理 process',
+  ellipse: '椭圆 圆形 circle',
+  diamond: '判断 决策 decision',
+  parallelogram: '数据 输入 输出 data',
+};
+
 export const ShapePicker: React.FC<ShapePickerProps> = ({ onPointerUp }) => {
   const board = useBoard();
   const { t } = useI18n();
+  const [query, setQuery] = React.useState('');
+  const search = query.trim().toLowerCase();
+  const groups = sections.map(({ label, items }) => ({
+    label,
+    items: items.map(shape => ({
+      ...shape,
+      title: shape.title.startsWith('toolbar.') ? t(shape.title as keyof Translations) : shape.title,
+    })).filter(({ pointer, title }) =>
+      [label, title, pointer, aliases[pointer] || ''].join(' ').toLowerCase().includes(search)
+    ),
+  })).filter(group => group.items.length);
+  const choose = (pointer: DrawPointerType) => {
+    setCreationMode(board, BoardCreationMode.drawing);
+    BoardTransforms.updatePointerType(board, pointer);
+    onPointerUp(pointer);
+  };
   return (
     <Island padding={1}>
       <div className="symbol-library">
-        {sections.map(({label,items}) => {
-          return (
-            <section key={label} aria-label={label}>
-              <h4>{label}</h4>
-              <div className="symbol-grid">
-              {items.map((shape, index) => {
-                const title=shape.title.startsWith('toolbar.')?t(shape.title as keyof Translations):shape.title;
-                return (
-                  <ToolButton
-                    key={index}
-                    className={classNames({ fillable: false })}
-                    type="icon"
-                    size={'small'}
-                    visible={true}
-                    selected={PlaitBoard.isPointer(board, shape.pointer)}
-                    icon={shape.icon}
-                    title={title}
-                    aria-label={title}
-                    onPointerDown={() => {
-                      setCreationMode(board, BoardCreationMode.dnd);
-                      BoardTransforms.updatePointerType(board, shape.pointer);
-                    }}
-                    onPointerUp={() => {
-                      setCreationMode(board, BoardCreationMode.drawing);
-                      onPointerUp(shape.pointer);
-                    }}
-                  />
-                );
-              })}
-              </div>
-            </section>
-          );
-        })}
+        <div className="symbol-search">
+          <input type="search" aria-label="搜索图形" placeholder="搜索图形或流程符号"
+            value={query} onChange={event => setQuery(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && groups.length) {
+                event.preventDefault();
+                choose(groups[0].items[0].pointer);
+              }
+            }}
+          />
+        </div>
+        {!groups.length && <p role="status">未找到匹配的图形</p>}
+        {groups.map(({ label, items }) => (
+          <section key={label} aria-label={label}>
+            <h4>{label}</h4>
+            <div className="symbol-grid">
+              {items.map(({ pointer, icon, title }) => (
+                <IconButton key={pointer} checked={PlaitBoard.isPointer(board, pointer)}
+                  icon={icon} title={title} aria-label={title}
+                  onPointerDown={pointerType => {
+                    // Only mouse drag-to-create can start before release. A finger may scroll.
+                    if (pointerType !== 'mouse') return;
+                    setCreationMode(board, BoardCreationMode.dnd);
+                    BoardTransforms.updatePointerType(board, pointer);
+                  }}
+                  onPointerUp={() => choose(pointer)}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </Island>
   );

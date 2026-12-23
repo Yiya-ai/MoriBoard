@@ -6,11 +6,16 @@ import { BoardCreationMode, setCreationMode } from '@plait/common';
 import { ArrowLineShape, BasicShapes, FlowchartSymbols, VectorLinePointerType } from '@plait/draw';
 import { FreehandShape } from '../../../plugins/freehand/type';
 import { useDrawnix, type DrawnixPointerType, type DrawnixToolState } from '../../../hooks/use-drawnix';
+import { MindPointerType } from '@plait/mind';
+import { setLineMode } from '../../../plugins/with-line-input';
+import { startGesture } from '../../../../../../src/GestureTools';
 import { addImage } from '../../../utils/image';
 
 const keys: Record<string, DrawnixPointerType> = {
   // Plait's letter bindings require board focus. After tapping a tablet
   // flyout, focus may still be on a button. Respect already-handled events.
+  a: ArrowLineShape.straight,
+  m: MindPointerType.mind,
   v: PlaitPointerType.selection,
   h: PlaitPointerType.hand,
   r: BasicShapes.rectangle,
@@ -35,8 +40,12 @@ export const folded = '(pointer: fine) and (min-width: 961px) and (max-width: 12
 
 export function useToolbar(board: PlaitBoard, insertNote?: () => void) {
   const [locked, setLocked] = useState(false);
+  const [preferLasso, setPreferLasso] = useState(false);
   const [compact, setCompact] = useState(() => matchMedia(folded).matches);
-  const { setAppState } = useDrawnix();
+  const { appState, setAppState } = useDrawnix();
+  useEffect(() => {
+    setLineMode(board, locked);
+  }, [board, locked, appState.toolState.pointer]);
 
   useEffect(() => {
     const media = matchMedia(folded);
@@ -53,7 +62,7 @@ export function useToolbar(board: PlaitBoard, insertNote?: () => void) {
       if (pointer === ArrowLineShape.straight) patch.lastArrowPointer = pointer;
       if (pointer === FreehandShape.eraser || pointer === FreehandShape.feltTipPen)
         patch.lastFreehandPointer = pointer;
-      setCreationMode(board, pointer === BasicShapes.text ? BoardCreationMode.dnd : BoardCreationMode.drawing);
+      setCreationMode(board, pointer === BasicShapes.text || pointer === MindPointerType.mind ? BoardCreationMode.dnd : BoardCreationMode.drawing);
       BoardTransforms.updatePointerType(board, pointer);
       setAppState(state => ({ ...state, toolState: { ...state.toolState, ...patch } }));
     };
@@ -68,47 +77,15 @@ export function useToolbar(board: PlaitBoard, insertNote?: () => void) {
       if (key === 'q') setLocked(value => !value);
       else if (key === 'n' && insertNote) insertNote();
       else if (key === '9') addImage(board);
+      else if (preferLasso && matchMedia('(pointer: coarse)').matches && (key === 'v' || key === '1'))
+        startGesture(board, 'lasso');
       else if (keys[key]) activate(keys[key]);
       else return;
       event.preventDefault();
     }
     window.addEventListener('keydown', keyDown);
     return () => window.removeEventListener('keydown', keyDown);
-  }, [board, insertNote, setAppState]);
-
-  // Plait finishes polylines on double-click. A drag also commits a
-  // single segment, including when an SVG label retained keyboard focus.
-  useEffect(() => {
-    const host = PlaitBoard.getElementHost(board)?.ownerSVGElement;
-    if (!host) return;
-    let start: PointerEvent | undefined;
-    const down = (e: PointerEvent) => {
-      start = e.isPrimary && e.button === 0 && board.pointer === VectorLinePointerType.vectorLine
-        ? e : undefined;
-    };
-    const finish = (e: MouseEvent) => {
-      if (board.pointer !== VectorLinePointerType.vectorLine || PlaitBoard.isReadonly(board)) return;
-      board.dblClick(e);
-      if (board.pointer !== VectorLinePointerType.vectorLine) {
-        setAppState(state => ({ ...state, toolState: { ...state.toolState, pointer: board.pointer as DrawnixPointerType } }));
-      }
-    };
-    const up = (e: PointerEvent) => {
-      if (e.pointerId === start?.pointerId && Math.hypot(e.x - start.x, e.y - start.y) > 5) finish(e);
-      start = undefined;
-    };
-    const doubleClick = (e: MouseEvent) => {
-      if (!PlaitBoard.isFocus(board)) finish(e);
-    };
-    host.addEventListener('pointerdown', down, true);
-    host.addEventListener('dblclick', doubleClick);
-    window.addEventListener('pointerup', up);
-    return () => {
-      host.removeEventListener('pointerdown', down, true);
-      host.removeEventListener('dblclick', doubleClick);
-      window.removeEventListener('pointerup', up);
-    };
-  }, [board, setAppState]);
+  }, [board, insertNote, preferLasso, setAppState]);
 
   useEffect(() => {
     if (!locked) return;
@@ -118,6 +95,8 @@ export function useToolbar(board: PlaitBoard, insertNote?: () => void) {
     let start: { pointer: DrawnixPointerType; count: number; id: number } | undefined;
     const down = (e: PointerEvent) => {
       const pointer = board.pointer as DrawnixPointerType;
+      if (!(e.target instanceof Element) || !host.contains(e.target) ||
+          (e.pointerType === 'touch' && localStorage.getItem('mori-pen-only') === '1')) return;
       if (e.isPrimary && e.button === 0 && pointer !== BasicShapes.text &&
           (Object.values(ArrowLineShape).includes(pointer as ArrowLineShape) ||
             Object.values(BasicShapes).includes(pointer as BasicShapes) ||
@@ -138,12 +117,18 @@ export function useToolbar(board: PlaitBoard, insertNote?: () => void) {
         setAppState(state => ({ ...state, toolState: { ...state.toolState, pointer } }));
       });
     };
-    host.addEventListener('pointerdown', down, true);
+    const cancel = (event: PointerEvent) => {
+      if (event.pointerId === start?.id) start = undefined;
+    };
+    // Observe before the tablet controller can defer a one-finger press.
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointercancel', cancel, true);
     window.addEventListener('pointerup', up);
     return () => {
-      host.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointercancel', cancel, true);
       window.removeEventListener('pointerup', up);
     };
   }, [locked, board, setAppState]);
-  return { locked, setLocked, compact };
+  return { locked, setLocked, compact, setPreferLasso };
 }

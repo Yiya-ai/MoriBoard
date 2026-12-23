@@ -1,6 +1,6 @@
 import type { PlaitBoard, PlaitElement } from '@plait/core'
 import type { Appearance } from '../packages/react-board/src/ink'
-import { ArrowLineShape, BasicShapes, FlowchartSymbols, VectorLinePointerType } from '@plait/draw'
+import { ArrowLineShape, BasicShapes, FlowchartSymbols, VectorLinePointerType, VectorLineShape } from '@plait/draw'
 import type { StrokeStyle } from '@plait/common'
 
 type ToolStyle = Appearance & {
@@ -8,7 +8,14 @@ type ToolStyle = Appearance & {
 }
 // Draft settings live on the mounted board, outside the undo history. The
 // actual inserted node owns its style, just like an edited or imported node.
-const tools=new WeakMap<PlaitBoard,{defaults:()=>Appearance; changes:ToolStyle}>()
+const tools=new WeakMap<PlaitBoard,{defaults:()=>Appearance; changes:ToolStyle; lineShape?:VectorLineShape}>()
+export function drawingLineShape(board:PlaitBoard) {
+  return tools.get(board)?.lineShape ?? VectorLineShape.straight
+}
+export function setDrawingLineShape(board:PlaitBoard,shape:VectorLineShape) {
+  const tool=tools.get(board)
+  if(tool)tool.lineShape=shape
+}
 export function connectDefaults(board:PlaitBoard,defaults:()=>Appearance) {
   tools.set(board,{defaults,changes:{}})
 }
@@ -29,7 +36,8 @@ export function draftElement(board:PlaitBoard) {
   return {id:'draft',type:geometry?'geometry':arrow?'arrow-line':'vector-line',shape,...style} as PlaitElement
 }
 export function applyDrawingStyle(board:PlaitBoard,node:PlaitElement) {
-  if(node.shape!==board.pointer)return
+  // Plait uses the same vectorLine pointer for straight segments and curves.
+  if(node.type!=='vector-line' && node.shape!==board.pointer)return
   const draft=draftElement(board)
   if(!draft || draft.type!==node.type)return
   const {strokeColor,strokeWidth,strokeStyle,fill,moriInk,moriFill,moriCorner,opacity}=draft

@@ -9,7 +9,8 @@ import {
 } from '@plait/core';
 import { Island } from '../island';
 import { Popover, PopoverContent, PopoverTrigger } from '../popover/popover';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { WorkspaceTools } from '../../../../../src/ToolbarMode';
 import { useI18n } from '../../i18n';
 import './zoom-menu.css';
 
@@ -33,8 +34,9 @@ function applyZoom(board: PlaitBoard, action: Action) {
   }
   if (action === 'resetZoom' || !board.children.length) return BoardTransforms.updateZoom(board, 1);
   const selected = action === 'zoomToFitSelectionInViewport' ? getSelectedElements(board) : [];
-  if (!selected.length) return BoardTransforms.fitViewport(board);
-  const bounds = getRectangleByElements(board, selected, false);
+  // Reserve the toolbar and footer as well as the side palette. Plait's
+  // 16px default inset can leave content behind the controls on tablets.
+  const bounds = getRectangleByElements(board, selected.length ? selected : board.children, !selected.length);
   const { width, height } = PlaitBoard.getBoardContainer(board).getBoundingClientRect();
   // Excalidraw Shift+2 uses scale-down, so a small selection centers at actual size.
   const scale = clampZoomLevel(Math.min(1, (width - 96) / Math.max(bounds.width, 1),
@@ -47,6 +49,7 @@ function applyZoom(board: PlaitBoard, action: Action) {
 
 export const ZoomToolbar = () => {
   const board = useBoard();
+  const tools = useContext(WorkspaceTools);
   const { t } = useI18n();
   const container = PlaitBoard.getBoardContainer(board);
   const [open, setOpen] = useState(false);
@@ -116,8 +119,12 @@ export const ZoomToolbar = () => {
         </Popover>
         <ToolButton type="button" icon={icons.zoomIn} visible title={t('zoom.in')} aria-label={t('zoom.in')}
           onPointerUp={() => applyZoom(board, 'zoomIn')} className="zoom-in-button"/>
-        <ToolButton type="button" visible icon={icons.zoomToFit} title="适应画布" aria-label="适应画布"
-          onPointerUp={() => applyZoom(board, 'zoomToFit')} />
+        {tools ? <button type="button" className="tool-icon tool-icon_type_button tool-icon_type_button--show"
+          title="缩略图" aria-label="缩略图" aria-pressed={tools.minimap} data-testid="button-minimap"
+          onClick={tools.toggleMap}>
+          <span className="tool-icon__icon">{icon('M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13M9 4v13M15 7v13')}</span>
+        </button> : <ToolButton type="button" visible icon={icons.zoomToFit} title="适应画布" aria-label="适应画布"
+          onPointerUp={() => applyZoom(board, 'zoomToFit')} />}
       </Stack.Row>
     </Island>
   );

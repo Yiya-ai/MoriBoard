@@ -65,6 +65,13 @@
 .drawnix .App-toolbar.draw-toolbar .ToolIcon--checked .tool-icon__keybinding {
   color: var(--tool-active);
 }
+.workspace .drawnix .tool-popover-content.marker-options {
+  display:grid;
+  grid-template-columns:repeat(3,44px);
+}
+.workspace .drawnix .marker-options .ToolIcon {width:44px;height:40px}
+.workspace .drawnix .marker-options svg {width:38px;height:22px}
+.workspace .drawnix .marker-button svg {width:28px;height:20px}
 @media (max-width: 620px) {
   .drawnix .App-toolbar.draw-toolbar .App-toolbar__divider {
     display: none;

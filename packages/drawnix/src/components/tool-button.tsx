@@ -32,7 +32,7 @@ type ToolButtonBaseProps = {
     pointerType: EventPointerType;
     event: React.PointerEvent<HTMLElement>;
   }): void;
-  onPointerUp?(data: { pointerType: EventPointerType }): void;
+  onPointerUp?(data: { pointerType: EventPointerType | null }): void;
 };
 
 type ToolButtonProps =
@@ -68,6 +68,9 @@ export const ToolButton = React.forwardRef((props: ToolButtonProps, ref) => {
   const isMountedRef = useRef(true);
 
   const onClick = async (event: React.MouseEvent) => {
+    if (event.detail === 0 && !('onClick' in props && props.onClick)) {
+      props.onPointerUp?.({ pointerType: null });
+    }
     const ret = 'onClick' in props && props.onClick?.(event);
 
     if (isPromiseLike(ret)) {

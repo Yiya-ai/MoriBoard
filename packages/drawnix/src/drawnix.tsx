@@ -14,6 +14,7 @@ import {
 import React, { useState, useRef, useEffect } from 'react';
 import { BoardCreationMode, setCreationMode, withGroup } from '@plait/common';
 import { withDraw } from '@plait/draw';
+import { withLineInput } from './plugins/with-line-input';
 import { MindThemeColors, withMind } from '@plait/mind';
 import MobileDetect from 'mobile-detect';
 import { withMindExtend } from './plugins/with-mind-extend';
@@ -209,6 +210,7 @@ export const Drawnix: React.FC<DrawnixProps> = ({
     withCommonPlugin,
     buildDrawnixHotkeyPlugin(updateAppState),
     withFreehand,
+    withLineInput,
     buildTextLinkPlugin(updateAppState),
     buildToolStateSyncPlugin(syncBoardPointerToToolState),
   ];

@@ -1,7 +1,4 @@
-import classNames from 'classnames';
-import { Island } from './island';
-import Stack from './stack';
-import { ToolButton } from './tool-button';
+import { IconButton } from './toolbar/draw-toolbar/IconButton';
 import { StraightArrowIcon, ElbowArrowIcon, CurveArrowIcon } from './icons';
 import { useBoard } from '@plait-board/react-board';
 import { Translations, useI18n } from '../i18n';
@@ -36,37 +33,29 @@ export const ARROWS: ArrowProps[] = [
 
 export type ArrowPickerProps = {
   onPointerUp: (pointer: DrawPointerType) => void;
+  children?: React.ReactNode;
 };
 
-export const ArrowPicker: React.FC<ArrowPickerProps> = ({ onPointerUp }) => {
+export const ArrowPicker: React.FC<ArrowPickerProps> = ({ onPointerUp, children }) => {
   const board = useBoard();
   const { t } = useI18n();
   return (
-    <Island padding={1}>
-      <Stack.Row gap={1}>
-        {ARROWS.map((arrow, index) => {
-          return (
-            <ToolButton
-              key={index}
-              className={classNames({ fillable: false })}
-              type="icon"
-              size={'small'}
-              visible={true}
-              selected={PlaitBoard.isPointer(board, arrow.pointer)}
-              icon={arrow.icon}
-              title={t(arrow.title as keyof Translations)}
-              aria-label={t(arrow.title as keyof Translations)}
-              onPointerDown={() => {
-                setCreationMode(board, BoardCreationMode.drawing);
-                BoardTransforms.updatePointerType(board, arrow.pointer);
-              }}
-              onPointerUp={() => {
-                onPointerUp(arrow.pointer);
-              }}
-            />
-          );
-        })}
-      </Stack.Row>
-    </Island>
+    <div className="tool-popover-content plait-board-attached" role="group" aria-label="箭头路径">
+      {ARROWS.map(arrow => (
+        <IconButton
+          key={arrow.pointer}
+          checked={PlaitBoard.isPointer(board, arrow.pointer)}
+          icon={arrow.icon}
+          title={t(arrow.title as keyof Translations)}
+          aria-label={t(arrow.title as keyof Translations)}
+          onPointerUp={() => {
+            setCreationMode(board, BoardCreationMode.drawing);
+            BoardTransforms.updatePointerType(board, arrow.pointer);
+            onPointerUp(arrow.pointer);
+          }}
+        />
+      ))}
+      {children}
+    </div>
   );
 };

@@ -95,6 +95,10 @@ const useBoardPluginEvent = (
   });
 
   useEventListener('keydown', (event) => {
+    // Let the browser produce the accessible click before canvas shortcuts
+    // can intercept Enter to edit a selected shape or Space to pan.
+    if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof Element &&
+        event.target.closest('button, [role=button], [role=menuitem], input[type=radio]')) return;
     board.globalKeyDown(event);
     // Dragging a label can leave Edge focused on the SVG foreignObject.
     // Only route history keys here when the text editor is inactive.

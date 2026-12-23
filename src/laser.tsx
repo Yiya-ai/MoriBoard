@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import type { PlaitBoard } from '@plait/core'
+import { attachTabletLayer } from '../packages/react-board/src/hooks/use-tablet-input'
 import { LaserPointer } from '../packages/drawnix/src/plugins/freehand/laser-pointer/state'
 import { Icon } from './icons'
 import './laser.css'
@@ -42,7 +44,7 @@ function outline(points: Sample[], now: number, settings: Settings) {
   return edges.length ? 'M' + edges.map(([x,y]) => x.toFixed(2) + ',' + y.toFixed(2)).join('L') + 'Z' : ''
 }
 
-function animate(svg: SVGSVGElement, settings: Settings) {
+function animate(board: PlaitBoard, svg: SVGSVGElement, settings: Settings) {
   const path = svg.querySelector('path')!
   const dot = svg.querySelector('circle')!
   let trails: Sample[][] = []
@@ -136,8 +138,10 @@ function animate(svg: SVGSVGElement, settings: Settings) {
     path.removeAttribute('d')
     dot.setAttribute('r', '0')
   }
+  const detach = attachTabletLayer(board,svg,clear)
   window.addEventListener('blur', clear)
   return () => {
+    detach()
     clear()
     window.removeEventListener('blur', clear)
     window.removeEventListener('pointermove', move, true)
@@ -147,11 +151,11 @@ function animate(svg: SVGSVGElement, settings: Settings) {
   }
 }
 
-export function Laser({ close }: { close: () => void }) {
+export function Laser({ board, close }: { board: PlaitBoard; close: () => void }) {
   const surface = useRef<SVGSVGElement>(null)
   const [open, setOpen] = useState(false)
   const [settings, set] = useState(readSettings)
-  useEffect(() => animate(surface.current!, settings), [settings])
+  useEffect(() => animate(board,surface.current!,settings), [board,settings])
   function update(patch: Partial<Settings>) {
     const next = { ...settings, ...patch }
     set(next)
@@ -167,12 +171,7 @@ export function Laser({ close }: { close: () => void }) {
         <span style={{ color: settings.color }}><Icon name="laser"/></span>激光笔
         <i style={{ background: settings.color }}/>
       </button>
-      <button type="button" onClick={close} aria-label="退出激光笔"
-        onPointerUp={event => {
-          // Direct touch drags can suppress the next synthesized click.
-          if (event.pointerType === 'touch' && event.isPrimary &&
-              document.elementFromPoint(event.clientX,event.clientY) === event.currentTarget) close()
-        }}><Icon name="close" size={16}/></button>
+      <button type="button" onClick={close} aria-label="退出激光笔"><Icon name="close" size={16}/></button>
       {open && <section aria-label="激光笔选项">
         <div className="laser-row">
           {['拖尾','光点'].map((label, i) => <button type="button" key={label} aria-pressed={settings.dot === !!i}

@@ -32,8 +32,9 @@ export const buildDrawnixHotkeyPlugin = (
       });
     };
     board.globalKeyDown = (event: KeyboardEvent) => {
-      const isTypingNormal =
-        event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+      const isTypingNormal = event.isComposing || event.defaultPrevented ||
+        (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable=true]')) ||
+        document.querySelector('[aria-modal=true]');
       if (
         !isTypingNormal &&
         (PlaitBoard.getMovingPointInBoard(board) || PlaitBoard.isMovingPointInBoard(board)) &&
@@ -77,12 +78,7 @@ export const buildDrawnixHotkeyPlugin = (
             event.preventDefault();
             return;
           }
-          if (event.key === 'v') {
-            BoardTransforms.updatePointerType(board, PlaitPointerType.selection);
-            updatePointer(PlaitPointerType.selection);
-            event.preventDefault();
-            return;
-          }
+          // V and 1 share the tablet's selection preference in useToolbar.
           if (event.key === 'm') {
             setCreationMode(board, BoardCreationMode.dnd);
             BoardTransforms.updatePointerType(board, MindPointerType.mind);

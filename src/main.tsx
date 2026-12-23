@@ -8,6 +8,7 @@ import { CanvasFind } from './CanvasFind'
 import { ElementLinks, locateElement } from './elementLink'
 import { ImageExport } from './ImageExport'
 import { Overview, Laser } from './WorkspaceTools'
+import { EraserOptions } from './EraserOptions'
 import { CanvasGuide, CanvasStats, installViewTools, switchView } from './viewTools'
 import { Drawnix } from '@drawnix/drawnix'
 import {
@@ -326,7 +327,7 @@ function App({ start }: { start: Space }) {
   }, [space])
   useEffect(() => {
     const close = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement).closest('.mori-laser,.laser-command')) setLaser(false)
+      if (!(e.target as HTMLElement).closest('.mori-laser,.laser-command,.pen-switch')) setLaser(false)
       if (!(e.target as HTMLElement).closest('.mori-ui'))
         setPanel((v) => (v === 'outline' || v === 'assets' ? v : null))
     }
@@ -694,7 +695,8 @@ function App({ start }: { start: Space }) {
       </ElementLinks.Provider>
       </WorkspaceTools.Provider>
       {mountedBoard && <SceneLayers board={mountedBoard}/>}
-      {laser && <Laser close={()=>setLaser(false)}/>}
+      {laser && mountedBoard && <Laser board={mountedBoard} close={()=>setLaser(false)}/>}
+      {mountedBoard && !panel && !laser && !zen && tool==='eraser' && <EraserOptions/>}
       <div
         className="mori-ui plait-board-attached"
         onKeyDown={(e) => {
@@ -769,6 +771,17 @@ function App({ start }: { start: Space }) {
           >
             <Icon name="people" size={19} />
             <span>协作</span>
+          </button>
+          <button
+            className="dock asset-toggle"
+            aria-label="打开素材库"
+            title="素材与演示"
+            aria-pressed={panel === 'assets'}
+            onClick={() => toggle('assets')}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden>
+              <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/>
+            </svg>
           </button>
           <button
             className="dock library"

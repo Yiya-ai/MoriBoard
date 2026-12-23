@@ -17,9 +17,10 @@ type Props = {
   pointer: MainTool;
   current: ReturnType<typeof useExtraTool>;
   activate: (pointer: MainTool) => void;
+  onPreference?: (alternate: boolean) => void;
 };
 
-export function ToolPopover({ pointer, current, activate }: Props) {
+export function ToolPopover({ pointer, current, activate, onPreference }: Props) {
   const board = useBoard();
   const { t } = useI18n();
   const selection = pointer === PlaitPointerType.selection;
@@ -64,6 +65,7 @@ export function ToolPopover({ pointer, current, activate }: Props) {
   // pointerup for both levels. IconButton also forwards keyboard activation.
   function choose(alternate: boolean) {
     setPreferredGesture(alternate);
+    onPreference?.(alternate);
     if (active && alternate === secondary) return;
     if (alternate) startGesture(board, gesture);
     else {

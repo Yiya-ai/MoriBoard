@@ -10,6 +10,7 @@ import { BasicShapes, createGeometryElement } from '@plait/draw'
 import { ancestors,center,clipPolygon,corners,descendants,inFrame,intersect,rotate,visibleAt } from './frameGeometry'
 import { isLocked,withFrameTransform } from './objectLocks'
 import {useToolIndicator} from './toolIndicator'
+import {attachTabletLayer} from '../packages/react-board/src/hooks/use-tablet-input'
 import './frames.css'
 
 type Rect = RectangleClient
@@ -322,6 +323,13 @@ export function FrameLayer({board}:{board:PlaitBoard}){
   const [box,setBox]=useState<Rect|null>(null)
   const drag=useRef<{id:number;start:Point;frame?:Frame;points?:Point[];moved?:boolean}>()
   const active=drawing.has(board)
+  const surface=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if(active && surface.current)return attachTabletLayer(board,surface.current,()=>{
+      drag.current=undefined
+      setBox(null)
+    })
+  },[board,active])
   useToolIndicator(board,active?'frame':undefined)
   const [x,y]=getViewportOrigination(board)??[0,0]
   const zoom=board.viewport.zoom
@@ -336,7 +344,7 @@ export function FrameLayer({board}:{board:PlaitBoard}){
     listeners.set(board,redraw)
     const cancel=(e:KeyboardEvent)=>{if(drawing.has(board)&&e.key==='Escape')stop()}
     const outside=(e:globalThis.PointerEvent)=>{
-      if(drawing.has(board)&&!(e.target as Element)?.closest('.frame-create'))stop()
+      if(drawing.has(board)&&!(e.target as Element)?.closest('.frame-create,.pen-switch'))stop()
     }
     window.addEventListener('keydown',cancel,true)
     window.addEventListener('pointerdown',outside,true)
@@ -407,7 +415,7 @@ export function FrameLayer({board}:{board:PlaitBoard}){
         onDoubleClick={()=>document.querySelector<HTMLInputElement>('.frame-actions input')?.select()}
         onClick={e=>{if(!e.detail&&!frame.locked)select(board,[frame])}}>{frame.moriFrame.name}</button>
     })}
-    {active&&<div role="region" aria-label="拖动创建画框" className="frame-create plait-board-attached" onPointerDown={e=>down(e)}
+    {active&&<div ref={surface} role="region" aria-label="拖动创建画框" className="frame-create plait-board-attached" onPointerDown={e=>down(e)}
       onPointerMove={move} onPointerUp={up} onPointerCancel={stop}>
       <button type="button" onPointerDown={e=>e.stopPropagation()} onClick={stop}>拖动创建画框 · 取消</button>
       {box&&<div style={{left:box.x,top:box.y,width:box.width,height:box.height}}/>}

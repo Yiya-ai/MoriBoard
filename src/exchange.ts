@@ -6,10 +6,9 @@ import { isNib } from '../packages/drawnix/src/plugins/freehand/nibs.ts'
 import { seedOf } from '../packages/excalidraw/seed.ts'
 import { type PlaitBoard, type PlaitElement, type Point, getRectangleByElements } from '@plait/core'
 import { Node } from 'slate'
+import { toArrowhead } from './excalidraw.ts'
 
 const roughness = (ink: unknown) => (ink === 'sketch' ? 2 : ink === 'ink' ? 1 : 0)
-const arrowhead = (marker: unknown) =>
-  !marker || marker === 'none' ? null : marker === 'solid-triangle' ? 'triangle' : 'arrow'
 
 type Box = { x: number; y: number; width: number; height: number }
 type Output = Box & {
@@ -199,11 +198,12 @@ export async function toExcalidraw(board: PlaitBoard) {
         }else path(e, e.points, 'freedraw')
         continue
       }
-      const startArrowhead = arrowhead(e.source?.marker)
-      const endArrowhead = arrowhead(e.target?.marker)
+      const { head: startArrowhead, original: source } = toArrowhead(e.source)
+      const { head: endArrowhead, original: target } = toArrowhead(e.target)
       const line = path(e, e.points, startArrowhead || endArrowhead ? 'arrow' : 'line')
       Object.assign(line, { startArrowhead, endArrowhead })
-      if (e.source?.boundId || e.target?.boundId || e.texts?.length || e.shape === 'elbow')
+      if (source || target) line.customData = { moriMarkers: { source, target } }
+      if (source || target || e.source?.boundId || e.target?.boundId || e.texts?.length || e.shape === 'elbow')
         simplified++
       for (const t of e.texts || []) label(t.text, line)
       continue

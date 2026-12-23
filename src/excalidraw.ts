@@ -46,6 +46,36 @@ function pathPoints(raw: unknown, x: number, y: number, angle: number): Point[] 
   ])
 }
 
+// Excalidraw packages/element/src/{types,arrowheads}.ts (MIT). Native
+// arrowheads stay editable there. Keep Plait-only distinctions in customData.
+const approximations = new Map([
+  ['open-triangle', 'arrow'], ['one-side-up', 'arrow'], ['one-side-down', 'arrow'],
+  ['sharp-arrow', 'triangle'], ['single-slash', 'bar'],
+])
+const externalHeads = new Set([
+  'circle', 'circle_outline', 'diamond', 'diamond_outline', 'cardinality_one', 'cardinality_many',
+  'cardinality_one_or_many', 'cardinality_exactly_one', 'cardinality_zero_or_one', 'cardinality_zero_or_many',
+])
+const legacyHeads = new Map([
+  ['dot', 'circle'], ['crowfoot_one', 'cardinality_one'],
+  ['crowfoot_many', 'cardinality_many'], ['crowfoot_one_or_many', 'cardinality_one_or_many'],
+])
+
+export function toArrowhead(handle: unknown): { head: string | null; original?: string } {
+  if (!record(handle) || !handle.marker || handle.marker === 'none') return { head: null }
+  const { marker, moriExcalidrawArrowhead } = handle
+  if (marker === 'solid-triangle') return { head: 'triangle' }
+  if (marker === 'hollow-triangle') return { head: 'triangle_outline' }
+  if (marker === 'arrow' && typeof moriExcalidrawArrowhead === 'string' && externalHeads.has(moriExcalidrawArrowhead)) {
+    return { head: moriExcalidrawArrowhead }
+  }
+  if (typeof marker === 'string') {
+    const head = approximations.get(marker)
+    if (head) return { head, original: marker }
+  }
+  return { head: 'arrow' }
+}
+
 // Only import inline raster files. Never dereference a source URL or copy source HTML.
 function imageUrl(files: Item, key: unknown) {
   if (typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(files, key)) return
@@ -176,10 +206,21 @@ export function fromExcalidraw(data: unknown): ImportResult {
         }
       }
       if (raw.elbowed || fill !== 'transparent') degraded.add(id)
-      const handle = (marker: unknown) => {
-        if (marker === 'triangle') return { marker: 'solid-triangle' }
-        if (marker && marker !== 'arrow') degraded.add(id)
-        return { marker: marker ? 'arrow' : 'none' }
+      const saved = record(raw.customData) && record(raw.customData.moriMarkers) ? raw.customData.moriMarkers : {}
+      const handle = (head: unknown, original: unknown) => {
+        if (!head) return { marker: 'none' }
+        // A different arrowhead selected in Excalidraw overrides old metadata.
+        if (typeof original === 'string' && approximations.get(original) === head) return { marker: original }
+        if (head === 'triangle') return { marker: 'solid-triangle' }
+        if (head === 'triangle_outline') return { marker: 'hollow-triangle' }
+        if (head === 'arrow') return { marker: 'arrow' }
+        degraded.add(id)
+        if (head === 'bar') return { marker: 'single-slash' }
+        if (typeof head === 'string') {
+          const native = legacyHeads.get(head) ?? head
+          if (externalHeads.has(native)) return { marker: 'arrow', moriExcalidrawArrowhead: native }
+        }
+        return { marker: 'arrow' }
       }
       const line = {
         id,
@@ -189,8 +230,8 @@ export function fromExcalidraw(data: unknown): ImportResult {
         points,
         texts: [],
         ...style,
-        source: handle(raw.startArrowhead),
-        target: handle(raw.endArrowhead === undefined && type === 'arrow' ? 'arrow' : raw.endArrowhead),
+        source: handle(raw.startArrowhead, saved.source),
+        target: handle(raw.endArrowhead === undefined && type === 'arrow' ? 'arrow' : raw.endArrowhead, saved.target),
       }
       lines.push({ line, raw })
       return line

@@ -9,7 +9,7 @@ interface Props extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onS
   checked?: boolean;
   keyBindingLabel?: string;
   'data-testid'?: string;
-  onPointerDown?: () => void;
+  onPointerDown?: (pointerType?: string) => void;
   onPointerUp?: () => void;
   onSelect?: () => void;
 }
@@ -30,8 +30,9 @@ export const IconButton = forwardRef<HTMLButtonElement, Props>(
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           lastPointerTypeRef.current = event.pointerType || null;
-          onPointerDown?.();
+          onPointerDown?.(event.pointerType);
         }}
+        onPointerCancel={() => { lastPointerTypeRef.current = null; }}
         onPointerUp={(event) => {
           if (event.button !== 0) return;
           onPointerUp?.();

@@ -111,7 +111,7 @@ export function CanvasHints({board}:{board:PlaitBoard}) {
   const [x,y]=getViewportOrigination(board)??[0,0], z=board.viewport.zoom
   const touch=matchMedia('(pointer:coarse)').matches
   const hint=pending.length ? <>松开修饰键创建分支，按 <kbd>Esc</kbd> 取消</> :
-    pointer===VectorLinePointerType.vectorLine ? <>单击添加折点，双击结束绘制</> :
+    pointer===VectorLinePointerType.vectorLine ? <>拖动画线，点按添加折点，双击或按 Enter 完成</> :
     pointer===PlaitPointerType.hand ? (touch ? <>单指拖动画布，双指捏合缩放</> : <>拖动平移画布，按 <kbd>V</kbd> 返回选择工具</>) :
     pointer===BasicShapes.text ? <>点击画布添加文字</> :
     pointer==='feltTipPen' ? (touch && localStorage.getItem('mori-pen-only')==='1'

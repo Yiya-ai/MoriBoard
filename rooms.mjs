@@ -69,6 +69,7 @@ export function applyPatch(state, { base, put, remove }) {
 
 export function createRoomApi(
   directory = process.env.MORI_DATA_DIR || join(process.cwd(), '.mori-data', 'rooms'),
+  { platform = process.platform, rename = renameSync } = {},
 ) {
   const cache = new Map()
   function save(token, state) {
@@ -76,8 +77,20 @@ export function createRoomApi(
     check(Buffer.byteLength(json) <= limit, '房间内容不能超过 16 MB')
     mkdirSync(directory, { recursive: true, mode: 0o700 })
     const file = join(directory, token + '.json')
-    writeFileSync(file + '.tmp', json, { mode: 0o600 })
-    renameSync(file + '.tmp', file)
+    const temp = file + '.tmp'
+    writeFileSync(temp, json, { mode: 0o600 })
+    if (platform !== 'win32') return rename(temp, file)
+    // Windows readers may briefly block replacement. Retry just the atomic
+    // rename, keeping the old file and the transaction intact (48 ms total).
+    const delays = [4, 12, 32]
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return rename(temp, file)
+      } catch (error) {
+        if (attempt >= delays.length || !['EPERM', 'EBUSY', 'EACCES'].includes(error.code)) throw error
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delays[attempt])
+      }
+    }
   }
   function sync(data) {
     const { token, client, cursor, base } = data

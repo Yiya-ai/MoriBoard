@@ -7,7 +7,8 @@ import type { useExtraTool } from '../../../../../../src/toolIndicator';
 import { frameToolIcon, LassoIcon, bucketFillIcon, drawShapeToolIcon } from '../../../../../excalidraw/ui/SceneIcons';
 import { ToolbarMode, WorkspaceTools } from '../../../../../../src/ToolbarMode';
 import { Icon } from '../../../../../../src/icons';
-import { VectorLinePointerType } from '@plait/draw';
+import { VectorLinePointerType, VectorLineShape } from '@plait/draw';
+import { drawingLineShape } from '../../../../../../src/drawingDefaults';
 import { FreehandShape } from '../../../plugins/freehand/type';
 import type { DrawnixPointerType } from '../../../hooks/use-drawnix';
 import { handIcon, LineIcon, EraserIcon, stickyNoteToolIcon, LockedIcon, UnlockedIcon } from '../draw-toolbar/icons';
@@ -43,7 +44,7 @@ export const ExtraToolsButton = ({current,tablet,simple,folded,showHand,locked,t
       onOpenChange={(open) => {
         setAppMenuOpen(open);
       }}
-      placement="bottom-start"
+      placement="bottom-end"
     >
       <PopoverTrigger asChild>
         <IconButton
@@ -69,7 +70,8 @@ export const ExtraToolsButton = ({current,tablet,simple,folded,showHand,locked,t
               checked={board.pointer===PlaitPointerType.hand} onSelect={()=>{activate(PlaitPointerType.hand);setAppMenuOpen(false)}}/>}
             {(simple || folded) && <>
               <IconButton title="直线" aria-label="直线" icon={LineIcon}
-                checked={board.pointer===VectorLinePointerType.vectorLine} onSelect={()=>{activate(VectorLinePointerType.vectorLine);setAppMenuOpen(false)}}/>
+                checked={board.pointer===VectorLinePointerType.vectorLine && drawingLineShape(board)===VectorLineShape.straight}
+                onSelect={()=>{activate(VectorLinePointerType.vectorLine);setAppMenuOpen(false)}}/>
               <IconButton title="橡皮擦" aria-label="橡皮擦" icon={EraserIcon}
                 checked={board.pointer===FreehandShape.eraser} onSelect={()=>{activate(FreehandShape.eraser);setAppMenuOpen(false)}}/>
             </>}
@@ -79,17 +81,18 @@ export const ExtraToolsButton = ({current,tablet,simple,folded,showHand,locked,t
             </>}
           </div>}
           {tablet && !simple && <>
-            <MenuItem icon={MindIcon} onSelect={onMind}>思维导图</MenuItem>
+            <MenuItem icon={MindIcon} onSelect={onMind} shortcut="M">思维导图</MenuItem>
             <button type="button" className="tablet-shapes-button" onClick={()=>setShapes(true)}>{ShapeIcon} 图形与流程图</button>
           </>}
-          {(tablet || simple) && <MenuItem icon={ImageIcon} onSelect={onImage}>插入图片</MenuItem>}
-          <SceneMenu board={board}/>
+          {(tablet || simple) && <MenuItem icon={ImageIcon} onSelect={onImage} shortcut="9">插入图片</MenuItem>}
+          <SceneMenu board={board} groupedSelection={tablet} laser={tools && (
+            <MenuItem className="laser-command" aria-label={tools.laser?'退出激光笔':'激光笔'} icon={<Icon name="laser"/>} onSelect={tools.toggleLaser} shortcut="K">{tools.laser?'退出激光笔':'激光笔'}</MenuItem>
+          )}/>
           <MermaidToDrawnixItem></MermaidToDrawnixItem>
           <MarkdownToDrawnixItem></MarkdownToDrawnixItem>
           {tools && <>
             <hr/>
             <MenuItem aria-label="查找画布文字" icon={<Icon name="search"/>} onSelect={tools.find} shortcut="Ctrl F">查找画布文字</MenuItem>
-            <MenuItem className="laser-command" aria-label={tools.laser?'退出激光笔':'激光笔'} icon={<Icon name="laser"/>} onSelect={tools.toggleLaser} shortcut="K">{tools.laser?'退出激光笔':'激光笔'}</MenuItem>
             <MenuItem icon={<Icon name="map"/>} onSelect={tools.toggleMap}>{tools.minimap?'隐藏缩略图':'显示缩略图'}</MenuItem>
             <MenuItem icon={<Icon name="help"/>} onSelect={tools.toggleHints}>{tools.hints?'隐藏操作提示':'显示操作提示'}</MenuItem>
           </>}

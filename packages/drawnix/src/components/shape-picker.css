@@ -2,7 +2,12 @@
   --button:36px;max-height:calc(100dvh - 164px);overflow:auto;overscroll-behavior:contain;
   padding:3px 6px 8px;scrollbar-width:thin;
 }
-.symbol-library h4 {font-size:12px;font-weight:500;color:#69687c;margin:9px 5px 5px}
+.symbol-library .symbol-search {position:sticky;top:-3px;background:var(--island-bg-color,#fff);z-index:1;padding:5px}
+.symbol-library .symbol-search input {width:100%;box-sizing:border-box;background:transparent;color:inherit;border:1px solid #dedee8;border-radius:7px;padding:7px 9px;font-size:14px}
+.symbol-library .symbol-search input:focus-visible {outline:2px solid #6965db}
+.symbol-library h4,.symbol-library p {font-size:12px;font-weight:500;color:#69687c;margin:9px 5px 5px}
+.drawnix .symbol-library .ToolIcon {touch-action:pan-y;background:none;padding:0;border:0;color:inherit}
+.drawnix .symbol-library .ToolIcon--checked .tool-icon__icon {background:#e0dfff;color:#4a47b1}
 .symbol-library section+section {border-top:1px solid #eeeef4;margin-top:6px}
 .symbol-library .symbol-grid {display:grid;grid-template-columns:repeat(7,var(--button));gap:2px}
 .drawnix .symbol-library .tool-icon .tool-icon__icon {

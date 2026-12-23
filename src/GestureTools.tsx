@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState,type PointerEvent } from 'react'
+import { useEffect,useLayoutEffect,useRef,useState,type PointerEvent } from 'react'
 import { BoardTransforms,clearSelectedElement,getViewportOrigination,PlaitBoard,PlaitHistoryBoard,PlaitPointerType,
   Transforms,type PlaitElement,type Point } from '@plait/core'
 import { BasicShapes,isHitElementInside } from '@plait/draw'
@@ -10,6 +10,7 @@ import {clipPolygon,intersect,corners,visibleAt} from './frameGeometry'
 import {SelectionPanel} from './SelectionPanel'
 import {useToolIndicator} from './toolIndicator'
 import {useTabletProperties} from './TabletProperties'
+import {attachTabletLayer} from '../packages/react-board/src/hooks/use-tablet-input'
 import type {Texture} from '../packages/react-board/src/ink'
 import './gestureTools.css'
 
@@ -65,6 +66,11 @@ export function GestureOverlay({board}:{board:PlaitBoard}){
   const [hint,setHint]=useState('')
   const stroke=useRef<{id:number;points:Point[]}>()
   const path=useRef<SVGPolylineElement>(null)
+  const surface=useRef<HTMLDivElement>(null)
+  const persistentLasso=tablet&&kind==='lasso'
+  useLayoutEffect(()=>{
+    if(kind && surface.current)return attachTabletLayer(board,surface.current,reset,persistentLasso?begin:undefined)
+  },[board,kind,persistentLasso])
   function reset(){
     stroke.current=undefined
     path.current?.removeAttribute('points')
@@ -85,7 +91,9 @@ export function GestureOverlay({board}:{board:PlaitBoard}){
       if(e.key==='Escape'||(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length===1&&!['g','s'].includes(e.key.toLowerCase())))switchTool()
     }
     function outside(e:globalThis.PointerEvent){
-      if(!(e.target as Element)?.closest('.gesture-layer,.excalidraw-eye-dropper-backdrop,[data-tool-group],.tool-popover-content'))switchTool()
+      if(persistentLasso && e.target instanceof Element &&
+        (PlaitBoard.getHost(board).contains(e.target)||e.target.closest('.ex-properties')))return
+      if(!(e.target as Element)?.closest('.gesture-layer,.excalidraw-eye-dropper-backdrop,[data-tool-group],.tool-popover-content,.pen-switch'))switchTool()
     }
     window.addEventListener('keydown',key,true)
     window.addEventListener('pointerdown',outside,true)
@@ -94,27 +102,38 @@ export function GestureOverlay({board}:{board:PlaitBoard}){
       window.removeEventListener('keydown',key,true)
       window.removeEventListener('pointerdown',outside,true)
     }
-  },[board])
+  },[board,persistentLasso])
   if(!kind)return null
   function world([u,v]:Point):Point{
     const [x,y]=getViewportOrigination(board)??[0,0]
     return [x+u/board.viewport.zoom,y+v/board.viewport.zoom]
   }
-  function down(e:PointerEvent){
-    if((e.target as Element).closest('.ex-properties')||e.button!==0||stroke.current||!e.isPrimary)return
+  function begin(e:globalThis.PointerEvent){
+    const target=surface.current
+    if(!target||(e.target as Element).closest('.ex-properties')||e.button!==0||stroke.current||!e.isPrimary)return
+    if(persistentLasso)e.stopPropagation()
     e.preventDefault()
-    if(document.activeElement instanceof HTMLElement && e.currentTarget.contains(document.activeElement))document.activeElement.blur()
-    e.currentTarget.setPointerCapture(e.pointerId)
+    if(document.activeElement instanceof HTMLElement && target.contains(document.activeElement))document.activeElement.blur()
+    target.setPointerCapture(e.pointerId)
     setHint('')
     stroke.current={id:e.pointerId,points:[[e.clientX,e.clientY]]}
   }
   function move(e:PointerEvent){
     const s=stroke.current
     if(!s||s.id!==e.pointerId||kind==='bucket')return
-    const p:Point=[e.clientX,e.clientY]
-    if(distance(s.points[s.points.length-1],p)<2)return
-    s.points.push(p)
-    path.current?.setAttribute('points',s.points.join(' '))
+    const previous=s.points.length
+    const append=({clientX,clientY}:globalThis.PointerEvent)=>{
+      const p:Point=[clientX,clientY]
+      if(distance(s.points[s.points.length-1],p)>=2)s.points.push(p)
+    }
+    // Fast Pencil strokes can contain an entire corner between two frames.
+    if(e.pointerType==='pen'){
+      let samples:globalThis.PointerEvent[]=[]
+      try{samples=e.nativeEvent.getCoalescedEvents?.()??[]}catch{/* Parent event remains usable. */}
+      samples.forEach(append)
+    }
+    append(e.nativeEvent)
+    if(s.points.length!==previous)path.current?.setAttribute('points',s.points.join(' '))
   }
   function finish(e:PointerEvent){
     const s=stroke.current
@@ -137,7 +156,11 @@ export function GestureOverlay({board}:{board:PlaitBoard}){
       const polygon=points.map(world)
       const selected=board.children.filter(el=>contained(board,el,polygon))
       if(selected.length)Transforms.addSelectionWithTemporaryElements(board,selected)
-      else if(tablet)return
+      else if(tablet){
+        clearSelectedElement(board)
+        Transforms.setSelection(board,null)
+      }
+      if(tablet)return
     }else{
       const el=createRecognized(points,world,e.altKey?undefined:board)
       if(!el)return setHint('未识别，请再画一次')
@@ -149,7 +172,8 @@ export function GestureOverlay({board}:{board:PlaitBoard}){
     }
     switchTool()
   }
-  return <div className="gesture-layer plait-board-attached" data-tool={kind} onPointerDown={down}
+  return <div ref={surface} className="gesture-layer plait-board-attached" data-tool={kind}
+    data-persistent={persistentLasso||undefined} onPointerDown={e=>begin(e.nativeEvent)}
     onPointerMove={move} onPointerUp={finish} onPointerCancel={cancelContact} onLostPointerCapture={cancelContact}>
     <svg width="100%" height="100%"><polyline ref={path} strokeWidth={kind==='lasso'?1.5:style.strokeWidth??2}
       strokeLinecap="round" strokeLinejoin="round"
