@@ -18,7 +18,7 @@ export function PenSwitch() {
   return (
     <button
       className="pen-switch"
-      title={active ? '画笔下单指平移，轻点允许手指书写' : '轻点开启画笔下单指平移'}
+      title={active ? '双指平移或捏合，轻点允许手指书写' : '轻点开启仅用笔绘制，双指移动画布'}
       aria-label="仅用笔绘制"
       data-tip="仅用笔绘制"
       aria-pressed={active}
@@ -42,7 +42,7 @@ export function PenSwitch() {
       </svg>
       {touched && (
         <span role="status" key={String(active)}>
-          {active ? '画笔下用笔书写 · 单指平移 · 双指缩放' : '手指和笔均可绘制'}
+          {active ? '用笔书写 · 双指拖动或捏合' : '手指和笔均可绘制'}
         </span>
       )}
     </button>

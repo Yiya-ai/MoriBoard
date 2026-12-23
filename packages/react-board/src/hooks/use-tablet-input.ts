@@ -25,7 +25,8 @@ const TAP_SLOP = 5;
 type Contact = { start: PointerEvent; last: PointerEvent };
 const distance = (a:PointerEvent, b:PointerEvent) =>
   Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-const center = (a: PointerEvent, b = a) => ({
+type ContactPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;
+const center = (a: ContactPoint, b: ContactPoint) => ({
   x: (a.clientX + b.clientX) / 2,
   y: (a.clientY + b.clientY) / 2,
   span: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
@@ -38,7 +39,9 @@ function stop(event: Event) {
 
 type TabletLayer = { cancel: () => void; startLasso?: (e: PointerEvent) => void };
 const tabletLassos = new WeakMap<PlaitBoard, TabletLayer>();
+const touchEvents = ['touchstart','touchmove','touchend','touchcancel'] as const;
 const tabletInputs = new WeakMap<PlaitBoard, {
+  touchPair: (event: TouchEvent) => void;
   down: (e: PointerEvent, layer: TabletLayer) => void;
   detach: (layer: TabletLayer) => void;
 }>();
@@ -56,13 +59,15 @@ export function attachTabletLayer(board: PlaitBoard, element: Element, cancel: (
   // Pointer events own drawing. A native fling can otherwise swallow the next
   // toolbar tap when a drag removes its target (e.g. a completed lasso).
   const touch = (event: Event) => {
-    if (event.cancelable && isSurface(event) && tabletInputs.has(board)) event.preventDefault();
+    if (!(event instanceof TouchEvent) || !isSurface(event)) return;
+    tabletInputs.get(board)?.touchPair(event);
+    if (event.cancelable && tabletInputs.has(board)) event.preventDefault();
   };
   element.addEventListener('pointerdown', down, true);
-  element.addEventListener('touchstart', touch, { capture: true, passive: false });
+  for (const type of touchEvents) element.addEventListener(type, touch, { capture: true, passive: false });
   return () => {
     element.removeEventListener('pointerdown', down, true);
-    element.removeEventListener('touchstart', touch, true);
+    for (const type of touchEvents) element.removeEventListener(type, touch, true);
     if (startLasso) tabletLassos.delete(board);
     tabletInputs.get(board)?.detach(layer);
   };
@@ -100,6 +105,52 @@ export function useTabletInput(board: PlaitBoard) {
     let tapStart = 0;
     let tapEligible = false;
     let ignoreDoubleClickUntil = 0;
+    let allowSinglePan = false;
+    let hoverTimer: number | undefined;
+    function clearHoverTimer() {
+      window.clearTimeout(hoverTimer);
+      hoverTimer = undefined;
+    }
+
+    // Excalidraw App.handleCanvasPointerMove (9743fa54, MIT) uses the
+    // initial span and scale. Anchor the scene point under the initial
+    // midpoint so interleaved finger updates cannot compound rounding.
+    type Pair = ReturnType<typeof center>;
+    let pinch: { origin: Pair; zoom: number; x: number; y: number; left: number; top: number } | undefined;
+    let latest: Pair | undefined;
+    let frame: number | undefined;
+    function beginPair(origin: Pair) {
+      allowSinglePan = false;
+      if (pinch) return;
+      const {left,top} = PlaitBoard.getBoardContainer(board).getBoundingClientRect();
+      const [x,y] = getViewportOrigination(board) ?? [0,0];
+      const zoom = board.viewport.zoom;
+      pinch = { origin, zoom, left, top, x:x+(origin.x-left)/zoom, y:y+(origin.y-top)/zoom };
+    }
+    function applyPair() {
+      frame = undefined;
+      if (!pinch || !latest) return;
+      const {x,y,left,top,origin} = pinch;
+      const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinch.zoom * latest.span / origin.span));
+      BoardTransforms.updateViewport(board, [
+        x-(latest.x-left)/zoom, y-(latest.y-top)/zoom,
+      ], zoom);
+      latest = undefined;
+    }
+    function updatePair(pair: Pair) {
+      if (!pinch) return;
+      if (tapEligible && Math.abs(pair.span-pinch.origin.span) < TAP_SLOP &&
+          Math.hypot(pair.x-pinch.origin.x,pair.y-pinch.origin.y) < TAP_SLOP) return;
+      tapEligible = false;
+      latest = pair;
+      if (frame === undefined) frame = requestAnimationFrame(applyPair);
+    }
+    function endPair(commit = true) {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      if (commit) applyPair();
+      latest = pinch = undefined;
+    }
 
     function cancelTool() {
       pending = null;
@@ -166,6 +217,8 @@ export function useTabletInput(board: PlaitBoard) {
       if (lasso && startsBox(e)) layer = lasso;
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return layer?.startLasso?.(e);
       if (e.pointerType === 'pen') {
+        clearHoverTimer();
+        endPair();
         // Detect the first real canvas contact even when the controls are hidden.
         // A manual choice, including opting into finger drawing, takes precedence.
         if (hasTouchInput() && localStorage.getItem('mori-pen-only') === null) {
@@ -192,7 +245,9 @@ export function useTabletInput(board: PlaitBoard) {
         return;
       }
       // Palm contacts remain excluded until lifted, including after a pen up.
-      if (pen || (Math.min(e.width, e.height) >= 48 && localStorage.getItem('mori-pen-only') === '1')) {
+      // A large contact patch can be a normal fingertip on an iPad.
+      // Reject fingers by overlap with Pencil contact, never by radius alone.
+      if (pen) {
         palms.add(e.pointerId);
         stop(e);
         return;
@@ -210,6 +265,9 @@ export function useTabletInput(board: PlaitBoard) {
         tap = null;
         cancelTool();
         navigating = true;
+        const [a,b] = fingers.values();
+        if (fingers.size === 2) beginPair(center(a.last,b.last));
+        else endPair();
         stop(e);
         return;
       }
@@ -218,8 +276,8 @@ export function useTabletInput(board: PlaitBoard) {
       // and text editing remain available without changing the pen preference.
       const selection = !layer && board.pointer === PlaitPointerType.selection;
       const allowFinger = layer ? !!layer.startLasso : selection || board.pointer === 'text' || board.pointer === 'image';
-      navigating = (onlyPen && !allowFinger) || (!layer && board.pointer === PlaitPointerType.hand) ||
-        !!PlaitBoard.isReadonly(board);
+      allowSinglePan = (!layer && board.pointer === PlaitPointerType.hand) || !!PlaitBoard.isReadonly(board);
+      navigating = (onlyPen && !allowFinger) || allowSinglePan;
       if (!selection) tap = null;
       if (navigating) return stop(e);
       if (layer) return layer.startLasso?.(e);
@@ -233,15 +291,21 @@ export function useTabletInput(board: PlaitBoard) {
     function move(e: PointerEvent) {
       if (e.pointerType === 'pen' && e.pointerId === pen?.pointerId) {
         if (surface) return;
-        // The browser can resume hovering after a missing up. Finish at the
-        // last contact so the next intentional finger pan isn't treated as palm.
-        if (!e.buttons && !e.pressure && !host.hasPointerCapture(e.pointerId) &&
-            board.pointer === 'feltTipPen') {
+        // A single zero-pressure sample is not a lift. Without capture, give
+        // the next contact sample a chance to arrive before recovering a lost up.
+        if (!e.buttons && !e.pressure && board.pointer === 'feltTipPen') {
           const last = pen;
-          pen = drawing = null;
-          board.globalPointerUp(last);
+          if (hoverTimer === undefined && !host.hasPointerCapture(e.pointerId)) {
+            hoverTimer = window.setTimeout(() => {
+              hoverTimer = undefined;
+              if (pen !== last) return;
+              pen = drawing = null;
+              board.globalPointerUp(last);
+            }, 90);
+          }
           return;
         }
+        clearHoverTimer();
         pen = drawing = e;
         return;
       }
@@ -252,7 +316,7 @@ export function useTabletInput(board: PlaitBoard) {
       if (tapEligible && distance(e,contact.start) < TAP_SLOP) return stop(e);
       tapEligible = false;
       tap = null;
-      const before = center(first.last, second?.last);
+      const before = contact.last;
       contact.last = e;
       if (pending) {
         const origin = pending;
@@ -269,20 +333,16 @@ export function useTabletInput(board: PlaitBoard) {
         return;
       }
       stop(e);
-      if (contact !== first && contact !== second) return;
-      const after = center(first.last, second?.last);
-      const rect = PlaitBoard.getBoardContainer(board).getBoundingClientRect();
-      const [x, y] = getViewportOrigination(board) ?? [0, 0];
-      const oldZoom = board.viewport.zoom;
-      const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (oldZoom * after.span) / before.span));
-      BoardTransforms.updateViewport(
-        board,
-        [
-          x + (before.x - rect.left) / oldZoom - (after.x - rect.left) / zoom,
-          y + (before.y - rect.top) / oldZoom - (after.y - rect.top) / zoom,
-        ],
-        zoom,
-      );
+      if (second) {
+        if (fingers.size === 2) updatePair(center(first.last, second.last));
+        return;
+      }
+      if (!allowSinglePan) return;
+      const [x,y] = getViewportOrigination(board) ?? [0,0];
+      const zoom = board.viewport.zoom;
+      BoardTransforms.updateViewport(board, [
+        x+(before.clientX-e.clientX)/zoom, y+(before.clientY-e.clientY)/zoom,
+      ], zoom);
     }
 
     function finish(e: PointerEvent) {
@@ -292,10 +352,15 @@ export function useTabletInput(board: PlaitBoard) {
       if (!hadPen && !contact) return;
       // Some browsers coalesce a fast drag's final movement into the release.
       // A single-finger pan must finish at that point before we remove it.
-      if (contact && navigating && fingers.size === 1 && e.type === 'pointerup' &&
-          distance(e, contact.last) > 0) move(e);
+      if (contact && navigating && (allowSinglePan || fingers.size === 2) &&
+          e.type === 'pointerup' && distance(e, contact.last) > 0) move(e);
+      if (contact && fingers.size === 2) endPair();
       fingers.delete(e.pointerId);
-      if (hadPen) pen = null;
+      if (fingers.size === 2) {
+        const [a,b] = fingers.values();
+        beginPair(center(a.last,b.last));
+      }
+      if (hadPen) { clearHoverTimer(); pen = null; }
       if (e.type === 'pointercancel') {
         tapEligible = false;
         tap = null;
@@ -337,6 +402,8 @@ export function useTabletInput(board: PlaitBoard) {
     }
 
     function reset() {
+      clearHoverTimer();
+      endPair(false);
       cancelTool();
       surface = undefined;
       fingers.clear();
@@ -353,6 +420,28 @@ export function useTabletInput(board: PlaitBoard) {
       if (document.hidden) reset();
     }
 
+    // Safari can deliver the complete pair only in TouchEvents. Both
+    // streams feed the same absolute transform, never additive zoom deltas.
+    function touchPair(e: TouchEvent) {
+      if (pen || palms.size) return;
+      if (e.touches.length !== 2 || e.type === 'touchcancel') {
+        if (e.type !== 'touchmove') endPair(e.type !== 'touchcancel');
+        return;
+      }
+      const [a,b] = Array.from(e.touches);
+      if ([a,b].some(t => (t as Touch & {touchType?: string}).touchType === 'stylus')) return;
+      if (e.cancelable) e.preventDefault();
+      const pair = center(a,b);
+      if (!pinch) {
+        tap = null;
+        if (!navigating) cancelTool();
+        navigating = true;
+        beginPair(pair);
+      } else if (e.type === 'touchmove') {
+        updatePair(pair);
+      }
+    }
+
     function touch(e: TouchEvent) {
       // Safari also emits TouchEvents for Pencil and touch. Keep its legacy
       // pinch plugin out of the same gesture without suppressing text taps.
@@ -362,6 +451,7 @@ export function useTabletInput(board: PlaitBoard) {
         !e.target.closest('[contenteditable="true"],input,textarea')
       ) {
         e.stopPropagation();
+        touchPair(e);
         if (
           e.cancelable &&
           (e.type === 'touchmove' || pen || palms.size || (fingers.size && (onlyPen || surface)))
@@ -371,7 +461,7 @@ export function useTabletInput(board: PlaitBoard) {
       }
     }
 
-    tabletInputs.set(board, { down, detach: layer => {
+    tabletInputs.set(board, { down, touchPair, detach: layer => {
       if (surface === layer) reset();
     } });
     viewport.addEventListener('pointerdown', down, true);
@@ -381,10 +471,11 @@ export function useTabletInput(board: PlaitBoard) {
     window.addEventListener('pointerup', finish, true);
     window.addEventListener('pointercancel', finish, true);
     window.addEventListener('blur', reset);
-    const events = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
-    for (const name of events)
+    for (const name of touchEvents)
       viewport.addEventListener(name, touch, { capture: true, passive: false });
     return () => {
+      clearHoverTimer();
+      endPair(false);
       tabletInputs.delete(board);
       board.isHit = isHit;
       viewport.style.touchAction = previousAction;
@@ -395,7 +486,7 @@ export function useTabletInput(board: PlaitBoard) {
       window.removeEventListener('pointerup', finish, true);
       window.removeEventListener('pointercancel', finish, true);
       window.removeEventListener('blur', reset);
-      for (const name of events) viewport.removeEventListener(name, touch, true);
+      for (const name of touchEvents) viewport.removeEventListener(name, touch, true);
     };
   }, [board]);
 }

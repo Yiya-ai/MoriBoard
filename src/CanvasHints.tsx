@@ -115,7 +115,7 @@ export function CanvasHints({board}:{board:PlaitBoard}) {
     pointer===PlaitPointerType.hand ? (touch ? <>单指拖动画布，双指捏合缩放</> : <>拖动平移画布，按 <kbd>V</kbd> 返回选择工具</>) :
     pointer===BasicShapes.text ? <>点击画布添加文字</> :
     pointer==='feltTipPen' ? (touch && localStorage.getItem('mori-pen-only')==='1'
-      ? <>用笔书写，单指平移，双指缩放</> : <>按下并拖动，完成后松开</>) :
+      ? <>用笔书写，双指拖动平移，捏合缩放</> : <>按下并拖动，完成后松开</>) :
     pointer!==PlaitPointerType.selection ? null :
     touch && selected.length===1 && flowNode(selected[0]) ? <>双击编辑文字，拖动连接点绘制箭头</> :
     touch && selected.length===1 && selected[0].type==='mind' ? <>双击编辑主题，轻点加号添加子主题</> :

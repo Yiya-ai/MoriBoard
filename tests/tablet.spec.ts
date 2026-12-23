@@ -75,7 +75,7 @@ test('平板单指绘图，双指平移和捏合缩放不增加笔迹', async ({
   await expect(scene).toHaveCount(before + 1)
 })
 
-test('平板仅用笔绘制时单指移动视口，笔尖绘图，偏好刷新后保留', async ({ page }) => {
+test('平板仅用笔绘制时单指不动，双指移动视口，笔尖绘图，偏好刷新后保留', async ({ page }) => {
   const client = await page.context().newCDPSession(page)
   const toggle = page.getByRole('button', { name: '仅用笔绘制', exact: true })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -86,7 +86,10 @@ test('平板仅用笔绘制时单指移动视口，笔尖绘图，偏好刷新�
   const before = await scene.count()
   const start = (await scene.first().boundingBox())!.x
   await touch(client, stroke)
-  await expect.poll(async () => (await scene.first().boundingBox())!.x - start).toBeGreaterThan(50)
+  expect((await scene.first().boundingBox())!.x).toBeCloseTo(start,1)
+  await expect(scene).toHaveCount(before)
+  await touch(client, step => [[300 + 8 * step, 420], [500 + 8 * step, 420]])
+  await expect.poll(async () => Math.abs((await scene.first().boundingBox())!.x - start - 96)).toBeLessThan(3)
   await expect(scene).toHaveCount(before)
   for (let step = 0; step <= 13; step++) {
     const [[x, y]] = stroke(step)

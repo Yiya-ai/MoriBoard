@@ -23,22 +23,26 @@ async function touch(c:CDPSession,phase:'touchStart'|'touchMove'|'touchEnd',poin
     touchPoints:points.map(([x,y],i)=>({x,y,id:i+1,radiusX:5,radiusY:6,force:0.5}))})
 }
 
-async function drag(c:CDPSession,kind:'pen'|'touch',x:number,y:number,dx:number,dy:number) {
+async function drag(c:CDPSession,kind:'pen'|'touch'|'two',x:number,y:number,dx:number,dy:number) {
   for(let step=0;step<=8;step++) {
     const a=Math.round(x+dx*step/8), b=Math.round(y+dy*step/8)
     if(kind==='pen') await pen(c,step?'mouseMoved':'mousePressed',a,b)
-    else await touch(c,step?'touchMove':'touchStart',[[a,b]])
+    else await touch(c,step?'touchMove':'touchStart',kind==='two'?[[a,b],[a+170,b]]:[[a,b]])
   }
   if (kind==='pen') await pen(c,'mouseReleased',Math.round(x+dx),Math.round(y+dy))
   else await touch(c,'touchEnd',[])
 }
 
-test('笔写后直接在墨迹上单指拖动画布，接着落笔不偏移，手动关闭可恢复指绘',async({page})=>{
+test('笔写后单指滑过墨迹不动，双指拖动画布，接着落笔不偏移，手动关闭可恢复指绘',async({page})=>{
   const c=await empty(page)
   const ink=page.locator('.element-host [plait-freehand]')
   const mode=page.getByRole('button',{name:'仅用笔绘制',exact:true})
   await drag(c,'pen',380,300,120,40)
+  const first=(await ink.boundingBox())!
   await drag(c,'touch',440,320,108,80)
+  await expect(ink).toHaveCount(1)
+  expect(await ink.boundingBox()).toEqual(first)
+  await drag(c,'two',440,320,108,80)
   await drag(c,'pen',380,300,120,40)
   await expect(mode).toHaveAttribute('aria-pressed','true')
   await expect(ink).toHaveCount(2)
@@ -60,7 +64,7 @@ test('笔写后直接在墨迹上单指拖动画布，接着落笔不偏移，�
   await expect(ink).toHaveCount(4)
 })
 
-test('触屏报告零个触点仍可自动识别笔和单指平移',async({page})=>{
+test('触屏报告零个触点仍可自动识别笔和双指平移',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(navigator,'maxTouchPoints',{value:0}))
   const c=await empty(page)
   const ink=page.locator('.element-host [plait-freehand]')
@@ -68,6 +72,8 @@ test('触屏报告零个触点仍可自动识别笔和单指平移',async({page}
   await expect(page.getByRole('button',{name:'仅用笔绘制',exact:true})).toHaveAttribute('aria-pressed','true')
   const before=(await ink.boundingBox())!
   await drag(c,'touch',400,400,138,96)
+  expect(await ink.boundingBox()).toEqual(before)
+  await drag(c,'two',400,400,138,96)
   await expect(ink).toHaveCount(1)
   await expect.poll(async()=>Math.abs((await ink.boundingBox())!.x-before.x-138)).toBeLessThan(3)
 })
@@ -87,6 +93,8 @@ test('书写期间接触的手掌保持隔离，抬笔后仍不带动画布',asy
   expect(Math.abs(box.x-320)).toBeLessThan(8)
   expect(Math.abs(box.y-320)).toBeLessThan(8)
   await drag(c,'touch',310,480,100,0)
+  expect(await ink.boundingBox()).toEqual(box)
+  await drag(c,'two',310,480,100,0)
   await expect.poll(async()=>Math.abs((await ink.boundingBox())!.x-box.x-100)).toBeLessThan(3)
 })
 

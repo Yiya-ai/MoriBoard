@@ -29,6 +29,11 @@ async function drag(c:CDPSession,points:XY[]) {
   for(const [i,p] of points.entries())await touch(c,i?'touchMove':'touchStart',[p])
   await touch(c,'touchEnd',[])
 }
+async function pan(c:CDPSession,dx:number,dy:number) {
+  await touch(c,'touchStart',[[320,400],[510,400]])
+  await touch(c,'touchMove',[[320+dx,400+dy],[510+dx,400+dy]])
+  await touch(c,'touchEnd',[])
+}
 async function pinch(c:CDPSession) {
   await touch(c,'touchStart',[[410,340],[600,340]])
   await touch(c,'touchMove',[[340,340],[670,340]])
@@ -46,7 +51,7 @@ async function open(p:Page,tool:'shape'|'lasso'|'bucket'|'frame') {
   else await expect(layer(p)).toHaveAttribute('data-tool',tool)
 }
 
-test('手绘转形状首次识别笔，触点先后接触均不中断笔，单指只移动视口',async({page:p})=>{
+test('手绘转形状首次识别笔，触点先后接触均不中断笔，仅双指移动视口',async({page:p})=>{
   const c=await blank(p)
   await open(p,'shape')
   await touch(c,'touchStart',[[660,470]])
@@ -59,6 +64,8 @@ test('手绘转形状首次识别笔，触点先后接触均不中断笔，单�
   expect(Math.abs(first.x-350)).toBeLessThan(7)
   await drag(c,[[610,440],[645,464],[690,500]])
   await expect(shapes(p)).toHaveCount(1)
+  expect(await shapes(p).boundingBox()).toEqual(first)
+  await pan(c,80,60)
   await expect.poll(async()=>Math.abs((await shapes(p).boundingBox())!.x-first.x-80)).toBeLessThan(3)
   const next=box.map(([x,y]):XY=>[x+260,y+80])
   await pen(c,'mousePressed',next[0])
@@ -111,6 +118,9 @@ test('仅笔模式下油漆桶手指不误填，笔点击上色，手指仍能�
   const painted=p.locator('.element-host [fill="#ffec99"]')
   await expect(painted).toHaveCount(0)
   await drag(c,[[420,325],[465,355],[500,380]])
+  expect(Math.abs((await shapes(p).boundingBox())!.x-350)).toBeLessThan(6)
+  await expect(painted).toHaveCount(0)
+  await pan(c,80,55)
   await expect.poll(async()=>Math.abs((await shapes(p).boundingBox())!.x-430)).toBeLessThan(6)
   await draw(c,[[500,375]])
   await expect(painted.first()).toBeVisible()
@@ -161,7 +171,7 @@ test('套索持续圈选，直接拖动所选对象，点空白取消选择，�
   await expect(selection).toHaveAttribute('aria-label','选择 — V')
 })
 
-test('仅笔模式画框可单指平移，不创建误触画框，抬笔后可用笔框住对象',async({page:p})=>{
+test('仅笔模式画框可双指平移，不创建误触画框，抬笔后可用笔框住对象',async({page:p})=>{
   const c=await blank(p)
   await p.keyboard.press('2')
   await draw(c,[[350,260],[410,300],[510,380]])
@@ -171,13 +181,16 @@ test('仅笔模式画框可单指平移，不创建误触画框，抬笔后可�
   await button(p,'仅用笔绘制').tap()
   await drag(c,[[320,310],[390,370],[435,390]])
   await expect(p.locator('.frame-title')).toHaveCount(0)
+  expect(Math.abs((await shapes(p).boundingBox())!.x-350)).toBeLessThan(6)
+  await pan(c,115,80)
+  await expect(p.locator('.frame-title')).toHaveCount(0)
   await expect.poll(async()=>Math.abs((await shapes(p).boundingBox())!.x-465)).toBeLessThan(6)
   await draw(c,[[410,285],[560,420],[705,515]])
   await expect(p.locator('.frame-title')).toHaveCount(1)
   await expect(p.locator('.element-host [data-frame-clip]')).toHaveCount(1)
 })
 
-test('橡皮擦仅笔模式单指平移，不误擦笔迹，笔擦除可撤销',async({page:p})=>{
+test('橡皮擦仅笔模式双指平移，不误擦笔迹，笔擦除可撤销',async({page:p})=>{
   const c=await blank(p)
   const ink=p.locator('.element-host [plait-freehand]')
   await p.keyboard.press('7')
@@ -186,6 +199,9 @@ test('橡皮擦仅笔模式单指平移，不误擦笔迹，笔擦除可撤销',
   const before=(await ink.boundingBox())!
   await p.keyboard.press('e')
   await drag(c,[[380,340],[435,364],[480,385]])
+  await expect(ink).toHaveCount(1)
+  expect(await ink.boundingBox()).toEqual(before)
+  await pan(c,100,45)
   await expect(ink).toHaveCount(1)
   await expect.poll(async()=>Math.abs((await ink.boundingBox())!.x-before.x-100)).toBeLessThan(4)
   await draw(c,[[480,385],[510,385],[535,385]])

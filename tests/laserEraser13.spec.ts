@@ -32,7 +32,7 @@ async function touch(c:CDPSession,phase:'touchStart'|'touchMove'|'touchEnd',...p
 
 test.describe('平板演示和擦除',()=>{
   test.use({hasTouch:true,isMobile:true,viewport:{width:1024,height:768}})
-  test('激光笔支持抬笔即指拖、双指缩放、书写中拒掌、退出恢复和手动指绘',async({page:p})=>{
+  test('激光笔支持抬笔后双指拖动、双指缩放、书写中拒掌、退出恢复和手动指绘',async({page:p})=>{
     await open(p,[box])
     const c=await p.context().newCDPSession(p)
     await p.keyboard.press('7')
@@ -52,6 +52,10 @@ test.describe('平板演示和擦除',()=>{
     await expect(switcher).toHaveAttribute('aria-pressed','true')
     await touch(c,'touchStart',[410,345])
     await touch(c,'touchMove',[510,421])
+    await touch(c,'touchEnd')
+    expect(await point(p,'node')).toEqual(start)
+    await touch(c,'touchStart',[410,345],[590,345])
+    await touch(c,'touchMove',[510,421],[690,421])
     await touch(c,'touchEnd')
     await expect.poll(async()=>Math.abs((await point(p,'node')).x-start.x-100)).toBeLessThan(3)
     const zoom=p.locator('.zoom-menu-trigger')
@@ -91,6 +95,11 @@ test.describe('平板演示和擦除',()=>{
     await expect(p.locator('.element-host [plait-freehand]')).toHaveCount(3)
     await touch(c,'touchStart',[x,y])
     await touch(c,'touchMove',[x+115,y])
+    await touch(c,'touchEnd')
+    expect(await point(p,'first')).toEqual({x,y})
+    await expect(p.locator('.element-host [plait-freehand]')).toHaveCount(3)
+    await touch(c,'touchStart',[x,y],[x+160,y])
+    await touch(c,'touchMove',[x+115,y],[x+275,y])
     await touch(c,'touchEnd')
     await expect.poll(async()=>Math.abs((await point(p,'first')).x-x-115)).toBeLessThan(3)
     await expect(p.locator('.element-host [plait-freehand]')).toHaveCount(3)
