@@ -17,7 +17,7 @@ import { isTwoFingerMode } from '@plait-board/react-board';
 // Excalidraw 9743fa54 App.tsx (MIT): use raw positions, skip duplicate
 // movement and include the release point. Plait additionally supports fills.
 export const withFreehandCreate = (board: PlaitBoard) => {
-  const { pointerDown, pointerMove, pointerUp, pointerCancel, globalPointerUp, touchStart } = board;
+  const { pointerDown, pointerMove, pointerUp, pointerCancel, globalPointerMove, globalPointerUp, touchStart } = board;
   const generator = new FreehandGenerator(board);
   let smoother: FreehandSmoother | undefined;
   const position = (x: number, y: number) => toViewBoxPoint(board, toHostPoint(board, x, y));
@@ -27,6 +27,7 @@ export const withFreehandCreate = (board: PlaitBoard) => {
   };
   let stroke: Freehand | null = null;
   let origin: PointerEvent | null = null;
+  let lastContact: PointerEvent | null = null;
   let leftStart = false;
   let frame: number | undefined;
 
@@ -37,14 +38,16 @@ export const withFreehandCreate = (board: PlaitBoard) => {
     }
   }
 
-  function sample(event: PointerEvent) {
+  function sample(event: PointerEvent, offset: Point) {
     if (!origin || !stroke) return;
+    if (lastContact?.clientX === event.clientX && lastContact.clientY === event.clientY) return;
+    lastContact = event;
     const screen: Point = [event.clientX, event.clientY];
     const filtered = stroke.moriBrush === 'classic'
       ? smoother?.process(screen, { timestamp: event.timeStamp, pressure: stroke.pressures ? event.pressure : undefined })
       : screen;
     if (!filtered) return;
-    const point = position(...filtered);
+    const point = toViewBoxPoint(board, [filtered[0] + offset[0], filtered[1] + offset[1]]);
     const points = stroke.points;
     const last = points[points.length - 1];
     if (point[0] === last[0] && point[1] === last[1]) return;
@@ -58,6 +61,22 @@ export const withFreehandCreate = (board: PlaitBoard) => {
     points.push(point);
     stroke.pressures?.push(pressure(event));
     if (frame === undefined) frame = requestAnimationFrame(preview);
+  }
+
+  function collect(event: PointerEvent) {
+    // One layout read per batch. Some browsers repeat the last sample as
+    // the parent event, and others expose only the parent on HTTP.
+    const offset = toHostPoint(board, 0, 0);
+    if (origin?.pointerType === 'pen') {
+      let children: PointerEvent[] = [];
+      try {
+        children = event.getCoalescedEvents?.() ?? [];
+      } catch {
+        // A restricted browser can expose the method but reject the call.
+      }
+      for (const child of children) sample(child, offset);
+    }
+    if (event.type === 'pointermove' || stroke?.moriBrush === 'classic') sample(event, offset);
   }
 
   function complete(release?: PointerEvent) {
@@ -81,7 +100,7 @@ export const withFreehandCreate = (board: PlaitBoard) => {
       }
       Transforms.insertNode(board, stroke, [board.children.length]);
     }
-    origin = stroke = null;
+    lastContact = origin = stroke = null;
     leftStart = false;
     smoother = undefined;
   }
@@ -94,15 +113,32 @@ export const withFreehandCreate = (board: PlaitBoard) => {
   };
 
   board.pointerDown = (event: PointerEvent) => {
+    // Like Excalidraw's missing-pointer cleanup, finish an interrupted
+    // contact at its own last position, even when the pen ID is reused.
+    if (origin?.pointerType === 'pen' && event.pointerType === 'pen' && isMainPointer(event)) {
+      complete(lastContact ?? origin);
+    }
     if (!origin && !PlaitBoard.isReadonly(board) && isMainPointer(event) &&
         PlaitBoard.isInPointer(board, [FreehandShape.feltTipPen]) && isDrawingMode(board)) {
       origin = event;
+      if (event.pointerType === 'pen') {
+        lastContact = event;
+        try {
+          PlaitBoard.getHost(board).setPointerCapture(event.pointerId);
+        } catch {
+          // The window handlers below also cover unavailable capture.
+        }
+      }
       stroke = createFreehandElement(FreehandShape.feltTipPen, [position(event.clientX,event.clientY)], getFreehandDrawOptions(board));
       const classic = localStorage.getItem('mori-brush-engine') === 'classic';
       stroke.moriDynamics = readDynamics(classic);
       if (classic) {
         stroke.moriBrush = 'classic';
-        smoother = new FreehandSmoother({ smoothing: stroke.moriDynamics.streamline, pressureSensitivity: 0.6 });
+        smoother = new FreehandSmoother({
+          smoothing: stroke.moriDynamics.streamline, pressureSensitivity: 0.6,
+          // Coalesced pen positions can share a timestamp. Filter by distance.
+          ...(event.pointerType === 'pen' ? { samplingRate: 0 } : {}),
+        });
         smoother.process([event.clientX,event.clientY], {timestamp:event.timeStamp});
       }
       const fill = localStorage.getItem('mori-brush-fill');
@@ -123,12 +159,18 @@ export const withFreehandCreate = (board: PlaitBoard) => {
   board.pointerMove = (event: PointerEvent) => {
     if (!origin) return pointerMove(event);
     if (event.pointerId !== origin.pointerId) return;
-    if (isTwoFingerMode(board)) return complete();
-    if (origin.pointerType === 'pen') {
-      // Not available on every iPadOS version or on non-secure LAN origins.
-      for (const child of event.getCoalescedEvents?.() ?? []) sample(child);
+    if (origin.pointerType !== 'pen' && isTwoFingerMode(board)) return complete();
+    if (origin.pointerType === 'pen' && !event.buttons && !event.pressure) return;
+    collect(event);
+  };
+
+  board.globalPointerMove = (event: PointerEvent) => {
+    if (origin?.pointerType === 'pen' && origin.pointerId === event.pointerId &&
+        !event.composedPath().includes(PlaitBoard.getViewportContainer(board)) &&
+        (event.buttons || event.pressure)) {
+      collect(event);
     }
-    sample(event);
+    globalPointerMove(event);
   };
 
   board.pointerCancel = (event: PointerEvent) => {
@@ -136,13 +178,20 @@ export const withFreehandCreate = (board: PlaitBoard) => {
     pointerCancel(event);
   };
 
+  function release(event: PointerEvent) {
+    if (origin?.pointerId !== event.pointerId) return;
+    if (origin.pointerType === 'pen') collect(event);
+    complete(event);
+  }
+
   board.pointerUp = (event: PointerEvent) => {
-    if (origin?.pointerId === event.pointerId) complete(event);
+    release(event);
     pointerUp(event);
   };
 
   board.globalPointerUp = (event: PointerEvent) => {
-    if (origin?.pointerId === event.pointerId) complete();
+    if (origin?.pointerType === 'pen') release(event);
+    else if (origin?.pointerId === event.pointerId) complete();
     globalPointerUp(event);
   };
 
