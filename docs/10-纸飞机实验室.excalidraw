@@ -1,0 +1,621 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "MoriBoard",
+  "elements": [
+    {
+      "id": "flight",
+      "name": "01   /   纸飞机实验室",
+      "x": 0,
+      "y": 0,
+      "width": 760,
+      "height": 420,
+      "angle": 0,
+      "frameId": null,
+      "type": "frame"
+    },
+    {
+      "id": "sketch",
+      "name": "折叠示意",
+      "x": 47,
+      "y": 134,
+      "width": 323,
+      "height": 220,
+      "angle": -0.12217304763960307,
+      "frameId": "flight",
+      "type": "frame"
+    },
+    {
+      "id": "flow",
+      "name": "试飞记录",
+      "x": 411,
+      "y": 114,
+      "width": 309,
+      "height": 255,
+      "angle": 0,
+      "frameId": "flight",
+      "type": "frame"
+    },
+    {
+      "id": "n3",
+      "text": "怎样让纸飞机飞得更远？",
+      "x": 40,
+      "y": 24,
+      "width": 550,
+      "height": 33.75,
+      "type": "text",
+      "textAlign": "left",
+      "frameId": "flight",
+      "fontSize": 25,
+      "strokeColor": "#34365d",
+      "containerId": null
+    },
+    {
+      "id": "n4",
+      "text": "DESIGN   /   03",
+      "x": 590,
+      "y": 31,
+      "width": 140,
+      "height": 20.25,
+      "type": "text",
+      "textAlign": "left",
+      "frameId": "flight",
+      "fontSize": 15,
+      "strokeColor": "#706bb8",
+      "containerId": null
+    },
+    {
+      "type": "line",
+      "id": "n5",
+      "x": 75,
+      "y": 230,
+      "width": 257,
+      "height": 95,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          257,
+          -80
+        ],
+        [
+          83,
+          15
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 0,
+      "seed": 13495,
+      "strokeWidth": 1.8,
+      "strokeColor": "transparent",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid",
+      "polygon": true,
+      "customData": {
+        "moriRegion": true
+      }
+    },
+    {
+      "type": "line",
+      "id": "n6",
+      "x": 158,
+      "y": 245,
+      "width": 177,
+      "height": 159,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          174,
+          -95
+        ],
+        [
+          33,
+          21
+        ],
+        [
+          -3,
+          64
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 0,
+      "seed": 13503,
+      "strokeWidth": 1.8,
+      "strokeColor": "transparent",
+      "backgroundColor": "#d0bfff",
+      "fillStyle": "solid",
+      "polygon": true,
+      "customData": {
+        "moriRegion": true
+      }
+    },
+    {
+      "type": "line",
+      "id": "n7",
+      "x": 332,
+      "y": 150,
+      "width": 141,
+      "height": 167,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -68,
+          167
+        ],
+        [
+          -141,
+          116
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 0,
+      "seed": 13511,
+      "strokeWidth": 1.8,
+      "strokeColor": "transparent",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "solid",
+      "polygon": true,
+      "customData": {
+        "moriRegion": true
+      }
+    },
+    {
+      "type": "line",
+      "id": "n8",
+      "x": 75,
+      "y": 230,
+      "width": 257,
+      "height": 80,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          257,
+          -80
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 1,
+      "seed": 13519,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861"
+    },
+    {
+      "type": "line",
+      "id": "n9",
+      "x": 332,
+      "y": 150,
+      "width": 68,
+      "height": 167,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -68,
+          167
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 1,
+      "seed": 13527,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861"
+    },
+    {
+      "type": "line",
+      "id": "n10",
+      "x": 264,
+      "y": 317,
+      "width": 73,
+      "height": 51,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -73,
+          -51
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 1,
+      "seed": 13535,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861"
+    },
+    {
+      "type": "line",
+      "id": "n11",
+      "x": 191,
+      "y": 266,
+      "width": 36,
+      "height": 43,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -36,
+          43
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 1,
+      "seed": 13543,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861"
+    },
+    {
+      "type": "line",
+      "id": "n12",
+      "x": 155,
+      "y": 309,
+      "width": 3,
+      "height": 64,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          -64
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 1,
+      "seed": 13551,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861"
+    },
+    {
+      "type": "line",
+      "id": "n13",
+      "x": 158,
+      "y": 245,
+      "width": 83,
+      "height": 15,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -83,
+          -15
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 1,
+      "seed": 13559,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861"
+    },
+    {
+      "type": "line",
+      "id": "n14",
+      "x": 158,
+      "y": 245,
+      "width": 174,
+      "height": 95,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          174,
+          -95
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 1,
+      "seed": 13567,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861"
+    },
+    {
+      "type": "line",
+      "id": "n15",
+      "x": 191,
+      "y": 266,
+      "width": 141,
+      "height": 116,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          141,
+          -116
+        ]
+      ],
+      "frameId": "sketch",
+      "roughness": 1,
+      "seed": 13575,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861"
+    },
+    {
+      "id": "n16",
+      "frameId": "flow",
+      "type": "rectangle",
+      "x": 438,
+      "y": 153,
+      "width": 92,
+      "height": 50,
+      "backgroundColor": "#d0ebff",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "seed": 670,
+      "strokeWidth": 1.5,
+      "strokeColor": "#383956",
+      "angle": -0.08726646259971647,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "n17",
+      "text": "试飞",
+      "x": 438,
+      "y": 153,
+      "width": 92,
+      "height": 21.6,
+      "type": "text",
+      "textAlign": "center",
+      "frameId": "flow",
+      "fontSize": 16,
+      "strokeColor": "#383956",
+      "containerId": "n16"
+    },
+    {
+      "id": "n18",
+      "frameId": "flow",
+      "type": "diamond",
+      "x": 569,
+      "y": 133,
+      "width": 132,
+      "height": 92,
+      "backgroundColor": "#ffec99",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "seed": 672,
+      "strokeWidth": 1.5,
+      "strokeColor": "#383956",
+      "angle": 0
+    },
+    {
+      "id": "n19",
+      "text": "平稳？",
+      "x": 569,
+      "y": 133,
+      "width": 132,
+      "height": 21.6,
+      "type": "text",
+      "textAlign": "center",
+      "frameId": "flow",
+      "fontSize": 16,
+      "strokeColor": "#383956",
+      "containerId": "n18"
+    },
+    {
+      "id": "n20",
+      "frameId": "flow",
+      "type": "rectangle",
+      "x": 436,
+      "y": 275,
+      "width": 99,
+      "height": 53,
+      "backgroundColor": "#ffd8a8",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "seed": 674,
+      "strokeWidth": 1.5,
+      "strokeColor": "#383956",
+      "angle": 0,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "n21",
+      "text": "调机翼",
+      "x": 436,
+      "y": 275,
+      "width": 99,
+      "height": 21.6,
+      "type": "text",
+      "textAlign": "center",
+      "frameId": "flow",
+      "fontSize": 16,
+      "strokeColor": "#383956",
+      "containerId": "n20"
+    },
+    {
+      "id": "n22",
+      "frameId": "flow",
+      "type": "ellipse",
+      "x": 586,
+      "y": 273,
+      "width": 103,
+      "height": 58,
+      "backgroundColor": "#e5dbff",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "seed": 676,
+      "strokeWidth": 1.5,
+      "strokeColor": "#383956",
+      "angle": 0.08726646259971647
+    },
+    {
+      "id": "n23",
+      "text": "记距离",
+      "x": 586,
+      "y": 273,
+      "width": 103,
+      "height": 21.6,
+      "type": "text",
+      "textAlign": "center",
+      "frameId": "flow",
+      "fontSize": 16,
+      "strokeColor": "#383956",
+      "containerId": "n22"
+    },
+    {
+      "type": "arrow",
+      "id": "n24",
+      "x": 536,
+      "y": 178,
+      "width": 25,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          25,
+          0
+        ]
+      ],
+      "frameId": "flow",
+      "roughness": 1,
+      "seed": 13647,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861",
+      "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow",
+      "id": "n25",
+      "x": 634,
+      "y": 231,
+      "width": 2,
+      "height": 34,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          34
+        ]
+      ],
+      "frameId": "flow",
+      "roughness": 1,
+      "seed": 13655,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861",
+      "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow",
+      "id": "n26",
+      "x": 579,
+      "y": 201,
+      "width": 81,
+      "height": 66,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -81,
+          66
+        ]
+      ],
+      "frameId": "flow",
+      "roughness": 1,
+      "seed": 13663,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861",
+      "endArrowhead": "arrow"
+    },
+    {
+      "type": "arrow",
+      "id": "n27",
+      "x": 482,
+      "y": 267,
+      "width": 0,
+      "height": 55,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -55
+        ]
+      ],
+      "frameId": "flow",
+      "roughness": 1,
+      "seed": 13671,
+      "strokeWidth": 1.8,
+      "strokeColor": "#393861",
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "n28",
+      "text": "是",
+      "x": 647,
+      "y": 235,
+      "width": 30,
+      "height": 18.900000000000002,
+      "type": "text",
+      "textAlign": "left",
+      "frameId": "flow",
+      "fontSize": 14,
+      "strokeColor": "#6b6d87",
+      "containerId": null
+    },
+    {
+      "id": "n29",
+      "text": "否",
+      "x": 516,
+      "y": 217,
+      "width": 30,
+      "height": 18.900000000000002,
+      "type": "text",
+      "textAlign": "left",
+      "frameId": "flow",
+      "fontSize": 14,
+      "strokeColor": "#6b6d87",
+      "containerId": null
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff"
+  },
+  "files": {}
+}

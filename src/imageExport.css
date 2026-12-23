@@ -1,0 +1,44 @@
+.image-export {
+  border-bottom: var(--rim);
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+}
+.image-export .action[aria-expanded=true] svg:last-child { transform: rotate(180deg) }
+.export-options { padding: 4px 8px 8px; font-size: 13px }
+.export-preview {
+  display: grid;
+  place-items: center;
+  height: clamp(88px, 18dvh, 148px);
+  padding: 8px;
+  border-radius: 8px;
+  border: var(--rim);
+  color: #646476;
+  background: repeating-conic-gradient(#f0f0f6 0 25%, white 0 50%) 0 0 / 16px 16px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 6px;
+}
+.export-preview img { width: 100%; height: 100%; object-fit: contain }
+.export-options label, .export-options .export-size {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+}
+.pane .export-options input[type=checkbox] {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.export-options label:has(:disabled), .export-options output { color: #74758b }
+.export-options output { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums }
+.export-scales, .export-downloads { display: flex; gap: 6px }
+.export-downloads { margin-top: 12px }
+.export-options button:not(.primary) { background: #f4f4fa }
+.export-options button { flex: auto; min-height: 34px }
+.export-options .export-scales button[aria-pressed=true] { color: #030064; background: #e0dfff }
+@media (pointer:coarse) {
+  .export-options label, .export-options button { min-height: 44px }
+}

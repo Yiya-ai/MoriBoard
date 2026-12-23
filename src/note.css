@@ -1,0 +1,83 @@
+.mori-ui .note-tools,
+.mori-ui .note-backlinks {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #676b80;
+  margin: 2px 0 8px;
+}
+.mori-ui .note-tools button {
+  padding: 5px 10px;
+}
+.mori-ui .note-tools button[aria-pressed='true'] {
+  background: #f1f0fc;
+  color: var(--accent);
+  font-weight: 600;
+}
+.mori-ui .note-tools select {
+  margin-left: auto;
+  max-width: 48%;
+  width: 112px;
+  min-width: 0;
+  text-overflow: ellipsis;
+  color: var(--accent);
+}
+.mori-ui .note-tools select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mori-ui .note-preview {
+  padding: 10px;
+  border: var(--rim);
+  border-radius: 9px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  height: clamp(150px, 35dvh, 460px);
+  line-height: 1.7;
+  margin-bottom: 6px;
+  white-space: pre-wrap;
+}
+.note-preview > div {
+  min-height: 1.7em;
+}
+.note-preview [role='heading'] {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 10px 0 3px;
+}
+.note-preview [role='heading']:first-child {
+  margin-top: 0;
+}
+.note-preview [aria-level='1'] {
+  font-size: 18px;
+}
+.note-preview .missing {
+  text-decoration: underline dotted;
+  color: #848698;
+}
+.note-preview code {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: #f3f3fa;
+}
+.note-preview .marker {
+  color: var(--accent);
+  margin-right: 3px;
+}
+.mori-ui .note-backlinks {
+  flex-wrap: wrap;
+  max-height: 90px;
+  overflow: auto;
+}
+.mori-ui .note-body :is(.note-preview, .note-backlinks) button {
+  display: inline;
+  color: var(--accent);
+  padding: 0 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

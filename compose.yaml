@@ -1,0 +1,17 @@
+services:
+  whiteboard:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${YIYA_PORT:-7281}:7281"
+    environment:
+      MORI_ROOMS: "${MORI_ROOMS:-off}"
+    volumes:
+      - rooms:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  rooms:

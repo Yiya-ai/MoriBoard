@@ -1,0 +1,122 @@
+.mori-assets .asset-tabs,
+.mori-assets form,
+.mori-assets .asset-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mori-assets .asset-tabs {
+  background: #f4f4fa;
+  border-radius: 10px;
+  padding: 3px;
+}
+.mori-assets .asset-tabs button {
+  flex: 1;
+  font-size: 13px;
+  color: #666780;
+}
+.mori-assets .asset-tabs button[aria-pressed='true'] {
+  background: white;
+  color: var(--accent);
+  box-shadow: 0 1px 4px #24224314;
+  font-weight: 600;
+}
+.mori-assets .asset-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0;
+}
+.mori-assets .asset-presets button {
+  background: #fcfcfe;
+  border: var(--rim);
+  height: 58px;
+  font-size: 13px;
+}
+.mori-assets .asset-presets svg {
+  color: var(--accent);
+}
+.mori-assets .asset-presets button:nth-child(2) svg {
+  color: #298976;
+}
+.mori-assets .asset-presets button:nth-child(3) svg {
+  color: #c47a22;
+}
+.mori-assets .asset-presets button:nth-child(4) svg {
+  color: #4787d8;
+}
+.mori-assets form {
+  margin: 8px 0 12px;
+}
+.mori-assets form input {
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+  padding: 8px;
+}
+.mori-assets form button {
+  font-size: 13px;
+  height: 37px;
+}
+.mori-assets .asset-row {
+  border-top: var(--rim);
+  padding: 5px 0;
+}
+.mori-assets .asset-row button {
+  padding: 7px;
+  color: #74758b;
+}
+.mori-assets .asset-row .asset-use {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  color: #343449;
+}
+.mori-assets .asset-use span,
+.mori-slides nav span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mori-assets .asset-use small {
+  min-width: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.mori-assets [aria-label='上移画框'] svg,
+.mori-slides [aria-label='下一页'] svg {
+  transform: rotate(180deg);
+}
+.mori-ui.mori-slides {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: white;
+  outline: none;
+}
+.mori-slides .slide-scene {
+  height: 100%;
+  pointer-events: none;
+}
+.mori-slides .drawnix :is(.draw-toolbar, .app-toolbar, .theme-toolbar, .zoom-toolbar, .popup-toolbar) {
+  display: none;
+}
+.mori-slides nav {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  gap: 6px;
+  max-width: 94vw;
+}
+.mori-slides nav span {
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 42vw;
+}
+.mori-slides nav button:last-child {
+  border-left: var(--rim);
+  border-radius: 0 8px 8px 0;
+}

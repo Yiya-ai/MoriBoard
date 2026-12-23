@@ -1,0 +1,209 @@
+/* Excalidraw 9743fa54 Island, selected-shape-actions, outlineButtonIconStyles,
+   ColorPicker.scss. Scoped so Plait's popovers and Slate keep their own styles. */
+.ex-properties {
+  --primary:#6965db;
+  --surface:#f5f5f9;
+  --ink:#1b1b1f;
+  --active:#e0dfff;
+  --edge-color:#e5e5ee;
+  --panel-bg:#fff;
+  --button-size:32px;
+  color:var(--ink);
+  position:fixed;
+  top:calc(60px + var(--edge,16px));
+  left:var(--edge,16px);
+  font:13px/1.4 'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  z-index:4;
+  user-select:none;
+  box-sizing:border-box;
+  pointer-events:auto;
+}
+.ex-properties *, .ex-properties *::before, .ex-properties *::after {box-sizing:border-box}
+.ex-properties .selected-shape-actions, .ex-properties .ex-open, .ex-properties .ex-color-popup {
+  box-shadow:0 0 0 1px #00000009,0 1px 5px #0000000b,0 6px 16px #14142f0c;
+  border-radius:12px;
+  border:1px solid var(--edge-color);
+  background:var(--panel-bg);
+  color:var(--ink);
+}
+.ex-properties .selected-shape-actions {
+  padding:12px;
+  width:196px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  max-height:calc(100dvh - 154px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#d8d7e2 transparent;
+  touch-action:pan-y;
+}
+.ex-properties fieldset {
+  min-inline-size:0;
+  padding:0;
+  border:0;
+  margin:0;
+}
+.ex-properties legend,.ex-properties .color-picker__heading {
+  font-size:12px;
+  line-height:16px;
+  margin:0 0 5px;
+  padding:0;
+  color:inherit;
+  font-weight:400;
+}
+.ex-properties button {cursor:pointer;font:inherit;color:inherit;touch-action:manipulation}
+.ex-properties .buttonList {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ex-properties .selected-shape-actions {border:0;border-radius:8px;box-shadow:0 0 0 1px #0000000c,0 2px 5px #00000006,0 7px 16px #0000000d}
+.ex-properties .buttonList svg {max-width:17px;max-height:17px}
+.ex-properties .ex-close {opacity:0}
+.ex-properties:is(:hover,:focus-within) .ex-close {opacity:1}
+@media(pointer:coarse),(max-width:740px),(max-height:510px){.ex-properties .ex-close{opacity:1}}
+.ex-properties .ex-option, .ex-properties .buttonList .tool-icon, .ex-properties .buttonList .tool-icon__icon {
+  width:var(--button-size);
+  height:var(--button-size);
+  padding:0;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:8px;
+  background:var(--surface);
+}
+.ex-properties .buttonList .tool-icon__icon {color:var(--ink)}
+.ex-properties .ex-option:hover,.ex-properties .buttonList .tool-icon__icon:hover {background:#e7e5ed}
+.ex-properties .ex-option[aria-pressed=true] {background:var(--active);color:#403e6a}
+.ex-properties .ex-option:active {transform:translateY(1px)}
+.ex-properties button:focus-visible, .ex-properties input:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
+.ex-properties .ex-close {
+  display:grid;
+  place-items:center;
+  border:0;
+  position:absolute;
+  top:6px;
+  right:10px;
+  width:28px;
+  height:26px;
+  color:#777689;
+  background:var(--panel-bg);
+  border-radius:6px;
+  z-index:1;
+}
+.ex-properties .ex-close svg{width:16px}
+.ex-properties .ex-close:hover {background:var(--surface)}
+.ex-properties .ex-open {display:none;place-items:center;width:42px;height:42px}
+.ex-properties.collapsed .selected-shape-actions{display:none}
+.ex-properties.collapsed .ex-open{display:grid}
+.ex-opacity {--color-slider-track:#c5c2ff;--color-slider-thumb:#404040;--button-bg:var(--surface);--text-primary-color:var(--ink);font-size:12px}
+.ex-opacity .range-input {touch-action:none;cursor:pointer}
+.ex-opacity .range-wrapper {line-height:1}
+.ex-opacity .ex-live {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.workspace:is(.dark,.starry) .ex-opacity {--color-slider-thumb:#ddd}
+.ex-properties .color-picker-container {
+  display:grid;
+  grid-template-columns:1fr 15px 26px;
+  align-items:center;
+  padding:2px 0;
+}
+.ex-properties .color-picker__top-picks {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px;
+}
+.ex-properties .ex-rule {width:1px;background:#dedde7;height:22px;justify-self:center}
+.ex-properties .color-picker__button {
+  --size:22px;
+  width:var(--size);
+  height:var(--size);
+  border-radius:5px;
+  padding:0;
+  border:0;
+  background:var(--swatch-color);
+  position:relative;
+  box-shadow:inset 0 0 0 1px #00000010;
+}
+.ex-properties .color-picker-trigger {--size:26px;box-shadow:inset 0 0 0 1px #0000001c}
+.ex-properties .color-picker__button.is-transparent {
+  background:repeating-conic-gradient(#ebebeb 0 25%,white 0 50%) 0 0 / 14px 14px;
+  box-shadow:inset 0 0 0 1px #dedee8;
+}
+.ex-properties .color-picker__button.active::after,
+.ex-properties .color-picker__button[aria-expanded=true]::after,
+.ex-properties .color-picker__button:hover::after {
+  content:'';
+  position:absolute;
+  inset:-3px;
+  border:1px solid var(--primary);
+  border-radius:7px;
+}
+.ex-properties .color-picker__button:hover:not(.active)::after {border-width:1px}
+.ex-properties .ex-color-popup {
+  width:218px;
+  padding:14px;
+  z-index:5;
+  outline:0;
+  max-height:calc(100dvh - 20px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.ex-properties .color-picker-content--default {
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:9px;
+  margin:8px 0 14px;
+}
+.ex-properties .ex-color-popup .color-picker__button {--size:30px}
+.ex-properties .color-picker__input-label {
+  border-radius:7px;
+  background:var(--surface);
+  padding:0 7px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  height:34px;
+}
+.ex-properties .color-picker__input-label:focus-within {box-shadow:0 0 0 1.5px var(--primary)}
+.ex-properties .color-picker__input-label input:not([type=color]) {
+  min-width:0;width:100%;font:14px monospace;
+  color:inherit;border:0;background:transparent;outline:0;
+}
+.ex-properties .color-picker__input-label input[aria-invalid=true] {color:#c01c28}
+.ex-native-color {position:relative;display:grid;place-items:center;cursor:pointer}
+.ex-native-color input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.workspace.zen .ex-properties,.workspace.panel-open .ex-properties {display:none}
+.workspace:is(.dark,.starry) .ex-properties {
+  --ink:#eeeeef;--panel-bg:#292934;--surface:#393945;--edge-color:#424250;
+}
+@media (pointer:coarse) {
+  .ex-properties {--button-size:40px}
+  .ex-properties .selected-shape-actions {width:254px}
+  .ex-properties .color-picker__button {--size:29px}
+  .ex-properties .ex-color-popup {width:238px}
+  .ex-properties .ex-color-popup .color-picker__button {--size:33px}
+}
+@media(max-width:960px) {
+  .ex-properties {top:132px}
+  .ex-properties .selected-shape-actions{max-height:calc(100dvh - 210px)}
+}
+@media (max-width:740px), (max-height:510px){
+  .ex-properties {left:10px;top:auto;bottom:78px}
+  .ex-properties:not(.expanded) .selected-shape-actions {display:none}
+  .ex-properties:not(.expanded) .ex-open {display:grid}
+  .ex-properties.expanded .selected-shape-actions {max-height:calc(100dvh - 206px)}
+}
+
+
+@media(min-width:741px) and (min-height:511px) {
+  .ex-properties.dock-right {left:auto;right:calc(var(--edge,16px) + 60px)}
+  .workspace .ex-properties:not(.collapsed) .selected-shape-actions {scroll-padding:30px 0 10px}
+}
+
+.ex-properties .ex-status {position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:#292939;color:white;padding:9px 14px;border-radius:8px;pointer-events:none}
+.workspace.watch .ex-properties {display:none}
+@media(max-width:740px),(max-height:510px) {
+  .workspace:has(.ex-properties.expanded) :is(.app-toolbar,.side-tools) {display:none!important}
+  .workspace:has(.ex-properties:not(.expanded)) .app-toolbar {margin-left:48px}
+  .ex-properties .ex-close {width:32px;height:30px}
+}
+.workspace:is(.dark,.starry) .ex-properties .mori-font-controls button:not([aria-pressed=true]) {background:var(--surface);color:var(--ink)}

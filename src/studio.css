@@ -1,0 +1,456 @@
+.workspace.studio {
+  --accent: #6554cf;
+  --edge: 16px;
+  --rim: 1px solid #e7e7ee;
+  --shadow: 0 1px 3px #25244209, 0 4px 12px #2524420a;
+  --panel-offset: calc(var(--edge) + 62px);
+}
+.studio .drawnix .draw-toolbar {
+  --lg-button-size: 41px;
+  --lg-icon-size: 19px;
+  padding: 4px;
+  border-radius: 12px;
+}
+.studio .drawnix .draw-toolbar > .stack {
+  gap: 2px;
+}
+.studio .drawnix .draw-toolbar .tool-icon__keybinding {
+  font:
+    9px/1 'Segoe UI',
+    sans-serif;
+  right: 3px;
+  bottom: 2px;
+  color: var(--keybinding-color);
+}
+.studio .drawnix .draw-toolbar .tool-icon__icon {
+  border-radius: 8px;
+}
+.studio .drawnix .tool-icon:hover:not(:disabled) .tool-icon__icon {
+  background: #f1f0f7;
+}
+.studio
+  .drawnix
+  .draw-toolbar
+  :is(.tool-icon--selected .tool-icon__icon, input:checked + .tool-icon__icon) {
+  background: #e9e5ff;
+  color: #5643c5;
+}
+.studio .drawnix .tool-icon_type_button:active:not(:disabled),
+.studio .mori-ui button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.studio .drawnix .tool-icon_type_button:disabled {
+  opacity: 0.68;
+}
+.studio .drawnix .app-toolbar button:first-child {
+  margin-right: 4px;
+}
+.studio .drawnix .app-toolbar button:first-child:after {
+  content: '';
+  height: 18px;
+  border-right: var(--rim);
+  position: absolute;
+  right: -3px;
+}
+.studio .drawnix .plait-board-container .popup-toolbar {
+  border-radius: 12px;
+  box-shadow:
+    0 5px 22px #28254319,
+    0 1px 4px #2825430c;
+}
+.studio .mori-ui .identity {
+  height: 46px;
+  border-radius: 12px;
+}
+.studio .mori-ui .right {
+  gap: 8px;
+}
+.studio .mori-ui .right .dock {
+  border-radius: 11px;
+  padding-inline: 14px;
+  gap: 7px;
+}
+.mori-ui button[aria-pressed='true']:not(.primary) {
+  color: var(--accent);
+  background: #efedff;
+}
+.studio .side-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: absolute;
+  right: var(--edge);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 5px;
+  z-index: 5;
+}
+.studio .side-tools button {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+.studio .side-tools button:last-child {
+  margin-top: 6px;
+}
+.studio .side-tools button:last-child:before {
+  content: '';
+  width: 23px;
+  position: absolute;
+  top: -5px;
+  border-top: var(--rim);
+}
+@media (hover: hover) {
+  .studio .side-tools button:is(:hover, :focus-visible):after,
+  .drawnix .draw-toolbar .tool-icon:hover:after {
+    pointer-events: none;
+    position: absolute;
+    z-index: 20;
+    content: attr(data-tip);
+    white-space: nowrap;
+    background: #333342;
+    color: white;
+    font:
+      12px/1.4 'Segoe UI',
+      'Microsoft YaHei',
+      sans-serif;
+    border-radius: 6px;
+    padding: 6px 9px;
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    animation: showtip 0.12s 0.4s backwards;
+  }
+  .drawnix .draw-toolbar .tool-icon:hover:after {
+    content: attr(data-tip);
+    top: calc(100% + 13px);
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+@keyframes showtip {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.studio .pane:is(.history, .assets, .outline, .room) {
+  width: 354px;
+  right: var(--panel-offset);
+  top: 78px;
+  max-height: calc(100dvh - 100px);
+  padding: 12px;
+}
+.studio .pane.room {
+  right: var(--edge);
+  width: 328px;
+}
+.studio .mori-ui:has(.pane:is(.note, .library, .room, .export)) .side-tools {
+  visibility: hidden;
+}
+.studio .pane:is(.outline, .assets) {
+  top: 50%;
+  transform: translateY(-50%);
+  animation: none;
+}
+.studio .pane:is(.library, .note) {
+  width: 398px;
+  top: 76px;
+  max-height: calc(100dvh - 95px);
+}
+.studio .mori-ui .pane {
+  border-radius: 14px;
+  box-shadow:
+    0 2px 6px #2927400a,
+    0 8px 34px #29274017;
+}
+.studio .pane .action:hover svg,
+.studio .pane .preview:hover svg {
+  color: var(--accent);
+}
+.studio .pane .preview {
+  padding-block: 11px;
+}
+.studio .pane .preview b {
+  font-weight: 550;
+}
+.studio .pane .preview small {
+  margin-top: 3px;
+}
+.studio .pane .pages .action:has(svg path[d^='m5 12']) {
+  color: var(--accent);
+  background: #f4f2ff;
+}
+.pane .views,
+.filters,
+.segments,
+.version-save,
+.note-meta,
+.revision {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pane .views {
+  margin: 12px 0 8px;
+}
+.pane .views h4 {
+  margin: 0 auto 0 8px;
+}
+.pane .views button {
+  padding: 6px;
+  border-radius: 7px;
+}
+.pane .filters {
+  justify-content: space-between;
+  margin: 4px 4px 8px;
+}
+.pane .filters select,
+.pane .note-meta select {
+  font-size: 12px;
+  background: #f6f6fb;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: #555971;
+}
+.pane .note-meta {
+  margin-bottom: 10px;
+  color: #83839a;
+  padding-left: 11px;
+  font-size: 12px;
+}
+.pane .state {
+  background: #f1f1f6;
+  color: #64667a;
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.pane .state-1 {
+  background: #efedff;
+  color: var(--accent);
+}
+.pane .state-2 {
+  background: #e0f6ea;
+  color: #277557;
+}
+.notetable {
+  border: var(--rim);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.notetable > div {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1.2fr;
+  font-size: 12px;
+}
+.notetable > div:first-child {
+  background: #f5f5fa;
+  color: #71738b;
+}
+.notetable > div + div {
+  border-top: var(--rim);
+}
+.notetable > div > * {
+  font-weight: 400;
+  min-width: 0;
+  padding: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notetable > div > * + * {
+  border-left: var(--rim);
+}
+.notetable > div button {
+  display: block;
+  text-align: left;
+  color: #5f4dcb;
+  border-radius: 0;
+}
+.pane .version-save input {
+  margin: 0;
+  padding-block: 8px;
+}
+.version-save button {
+  font-size: 13px;
+}
+.segments {
+  padding: 3px;
+  border-radius: 9px;
+  background: #f4f4fa;
+  margin: 12px 0;
+}
+.segments button {
+  flex: 1;
+  justify-content: center;
+  font-size: 13px;
+  padding: 6px;
+  color: #71748b;
+}
+.mori-ui .segments button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 1px 4px #28244914;
+}
+.revision {
+  padding: 10px 3px;
+  border-bottom: var(--rim);
+  font-size: 13px;
+}
+.revision > div {
+  flex: 1;
+  min-width: 0;
+}
+.revision b {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 550;
+}
+.revision svg {
+  color: #838399;
+}
+.revision button {
+  padding: 5px;
+}
+.revision .restore {
+  color: var(--accent);
+  font-size: 12px;
+}
+.mori-ui .exit-focus {
+  display: none;
+}
+.workspace.zen .drawnix :is(.app-toolbar, .draw-toolbar, .zoom-toolbar),
+.workspace.zen .mori-ui > :not(.exit-focus, .message) {
+  display: none;
+}
+.workspace.zen .exit-focus {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  opacity: 0.7;
+}
+.workspace.zen .exit-focus:hover {
+  opacity: 1;
+}
+@media (max-width: 1140px) {
+  .studio .mori-ui .right .dock {
+    padding-inline: 12px;
+  }
+  .studio .right .collaborate span {
+    display: none;
+  }
+  .studio .identity strong {
+    max-width: 112px;
+  }
+  .studio .drawnix .draw-toolbar {
+    --lg-button-size: 37px;
+  }
+}
+@media (max-width: 960px) {
+  .workspace.studio {
+    --edge: 12px;
+  }
+  .workspace.studio .drawnix .draw-toolbar {
+    top: 70px;
+  }
+  .studio .mori-ui .right .dock {
+    padding-inline: 11px;
+  }
+  .studio .pane:is(.history, .outline, .assets) {
+    max-height: calc(100dvh - 158px);
+    top: 122px;
+    transform: none;
+  }
+  .studio .mori-ui:has(.pane) .side-tools {
+    display: none;
+  }
+  .studio .pane:is(.history, .outline, .assets, .room, .library, .note) {
+    right: var(--edge);
+  }
+  .studio .right .collaborate span {
+    display: inline;
+  }
+}
+@media (max-width: 620px), (max-height: 530px) {
+  .studio .mori-ui .right {
+    gap: 5px;
+  }
+  .studio .right .collaborate span,
+  .studio .right .library span {
+    display: none;
+  }
+  .studio .side-tools {
+    right: var(--edge);
+    bottom: 60px;
+    top: auto;
+    flex-direction: row;
+    transform: none;
+    padding: 4px;
+    gap: 1px;
+  }
+  .studio .side-tools button {
+    width: 29px;
+    height: 28px;
+    padding: 4px;
+  }
+  .studio .side-tools button:last-child {
+    margin: 0;
+  }
+  .studio .side-tools button:last-child:before {
+    display: none;
+  }
+  .studio .side-tools svg {
+    width: 16px;
+  }
+  .studio .mori-ui .right .dock {
+    padding-inline: 10px;
+  }
+  .studio .mori-ui .identity,
+  .studio .mori-ui .right .dock {
+    height: 41px;
+  }
+  .studio .identity strong {
+    max-width: 26vw;
+  }
+  .studio .drawnix .draw-toolbar .tool-icon__keybinding {
+    display: none;
+  }
+  .studio .drawnix .draw-toolbar {
+    --lg-button-size: min(8.35vw, 35px);
+    top: 63px;
+  }
+  .studio .drawnix .draw-toolbar > .stack {
+    gap: 1px;
+  }
+  .studio .drawnix .app-toolbar {
+    left: var(--edge);
+    bottom: 60px;
+  }
+  .studio .mori-ui:has(.app-toolbar) .side-tools {
+    display: none;
+  }
+  .studio:has(.app-toolbar .trash) .side-tools {
+    bottom: 108px;
+  }
+  .studio .mori-ui .pane:not(.theme, .help) {
+    top: 62px;
+    max-height: calc(100dvh - 74px);
+  }
+}
+@media (max-width: 370px) {
+  .studio .identity strong {
+    max-width: 20vw;
+  }
+  .studio .mori-ui .right .dock {
+    padding-inline: 7px;
+  }
+}
+@media (max-height: 530px) and (min-width: 621px) {
+  .studio .mori-ui .pane:not(.theme, .help) {
+    max-width: 47vw;
+  }
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平板与笔触对照 · 森屿白板 0.7</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:clamp(16px,4vw,52px);max-width:1730px;background:#f7f7fb;color:#222237;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+header{display:flex;align-items:center;gap:12px}
+header b{letter-spacing:.07em;color:#5954bb;font-size:14px}
+h1{font-size:clamp(22px,3.1vw,35px);margin:9px 0}
+nav,main{display:flex;gap:12px;flex-wrap:wrap}
+button{font:inherit;border:none;border-radius:9px;padding:7px 14px;background:#eaeaf2;cursor:pointer;color:#343448}
+button[aria-pressed=true]{color:white;background:#615adb}
+main{gap:24px}
+figure{margin:0;flex:1;min-width:min(100%,330px)}
+figcaption{font-weight:600;margin:12px 0}
+figure img{width:100%;display:block;background:white;border:1px solid #e3e3ee;border-radius:10px;box-shadow:0 6px 19px #3837770a}
+a{color:#504abf;text-decoration-thickness:1px;text-underline-offset:4px}
+p,footer{color:#5c5d74}footer{margin-top:20px;font-size:13px}
+</style>
+<header><b>森屿白板　/　0.7</b></header>
+<h1>笔触与平板界面对照</h1>
+<nav aria-label="对照内容"></nav>
+<p id="description" aria-live="polite"></p>
+<main><figure><figcaption></figcaption><a><img></a></figure><figure><figcaption></figcaption><a><img></a></figure></main>
+<footer>截图来自本地构建及 <a href="https://excalidraw.com/">Excalidraw 官网</a>。在 Edge 中模拟 iPad 触控与笔压，实际书写延迟和掌托体验仍需真机验证。点图查看原尺寸。</footer>
+<script>
+const scenes=[
+['旧版笔触','0.3 · Drawnix 基础与自定义笔压','strokes-03','0.6 · Excalidraw 变宽轮廓','strokes-06','同一组 82 个轨迹点，笔宽都设为 2。上方模拟手指，下方模拟笔尖由轻到重再减轻。左图的点阵是当时的默认画布背景。'],
+['恢复效果','0.3 · 历史版本','strokes-03','0.7 · Drawnix 经典','strokes-classic','用相同的模拟输入重新绘制。上方为手指，下方为笔尖。0.7 保留了新的输入采样与点按处理。'],
+['桌面切换','0.7 · 上方经典，下方 Excalidraw','desktop','0.7 · 平板选择经典笔触','brushmore','桌面点击画笔后可直接切换，平板在画笔设置中切换。两种笔迹可共存于同一张画布。'],
+['横屏','Excalidraw 官网','official-landscape','森屿白板 0.7','landscape','1024 × 768。选中矩形后，可从左侧调整描边、背景和其他属性，或直接复制和删除。'],
+['竖屏','Excalidraw 官网','official-portrait','森屿白板 0.7','portrait','768 × 1024。更多工具菜单包含思维导图、图形与流程图以及图片。'],
+['升级前后','森屿白板 0.6','before-landscape','森屿白板 0.7','landscape','常用工具收回顶栏，完整属性按需展开。知识库和协作仍可从右上角打开。'],
+['画笔设置','Excalidraw 官网','official-brushmore','森屿白板 0.7','brushmore','选择画笔，轻点左侧滑杆图标。选择 Drawnix 经典可恢复旧版的细线风格。压感开关在滑杆上方，已画笔迹不随开关改变。']
+]
+const nav=document.querySelector('nav')
+function show(i){
+ const scene=scenes[i]
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+ document.querySelector('#description').textContent=scene[5]
+ document.querySelectorAll('figure').forEach((el,j)=>{
+   const name=scene[1+2*j],src='07-'+scene[2+2*j]+'.png'
+   el.querySelector('figcaption').textContent=name
+   el.querySelector('a').href=src
+   const img=el.querySelector('img')
+   img.alt=name+' · '+scene[0]
+   img.src=src
+ })
+}
+scenes.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i);nav.append(b)})
+show(0)
+</script>
+</html>

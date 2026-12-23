@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test'
+
+test('缩放菜单、按选区定位和缩放快捷键保持画布内容', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first()
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await button('切换画布').click()
+  await button('新建画布').click()
+  await button('流程图').click()
+  const node = page.getByText('发布上线', { exact: true }).first()
+  await node.click()
+  const level = page.getByTestId('zoom-menu-trigger')
+  await page.keyboard.press('Shift+0')
+  await expect(level).toHaveText('100%')
+  await level.click()
+  await expect(page.locator('.ex-zoom-menu button')).toHaveCount(5)
+  await page.getByTestId('zoom-menu-zoomIn').click()
+  await expect(level).toHaveText('110%')
+  await page.keyboard.press('Shift+2')
+  await expect(level).toHaveText('100%')
+  await expect.poll(async () => {
+    const box = (await node.boundingBox())!
+    return Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)
+  }).toBeLessThan(20)
+  await page.keyboard.press('Control+-')
+  await expect(level).toHaveText('90%')
+  await page.keyboard.press('Shift+1')
+  await expect(level).toHaveText('100%')
+  await expect(page.locator('[plait-arrow-line]')).toHaveCount(4)
+  await level.click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.ex-zoom-menu')).toHaveCount(0)
+})

@@ -1,0 +1,120 @@
+.room-launch > div,
+.room .right,
+.room .identity a,
+.room .room-conflict {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.room-launch > div {
+  justify-content: space-between;
+}
+.room-launch a {
+  display: inline-block;
+  text-decoration: none;
+  color: white;
+  background: var(--accent, #6654d9);
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+.room-launch [role='alert'] {
+  color: #af3e35;
+}
+.room-launch .room-bookmark a {
+  min-width: 0;
+  flex: 1;
+  color: #383752;
+  background: transparent;
+  padding: 8px;
+}
+.room-launch .room-bookmark a:hover {
+  background: #f4f3fb;
+}
+.room-bookmark b,
+.room-bookmark small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.room-bookmark b {
+  font-weight: 500;
+  font-size: 14px;
+}
+.room-bookmark small {
+  margin-top: 4px;
+  color: #86859c;
+}
+.room .identity a {
+  color: inherit;
+  padding: 6px;
+}
+.room .identity small {
+  color: #68627e;
+  max-width: 110px;
+  line-height: 1.25;
+  padding-right: 6px;
+}
+.room .right {
+  padding: 5px 8px;
+}
+.room .right span {
+  color: #527163;
+  font-size: 12px;
+}
+.room .room-conflict {
+  position: absolute;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 8px 12px;
+  width: max-content;
+  max-width: 94vw;
+}
+.room-conflict button {
+  color: var(--accent);
+}
+.room-cursor {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.room-cursor span {
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  background: currentColor;
+  padding: 3px 7px;
+  border-radius: 6px;
+  -webkit-text-fill-color: white;
+}
+@media (max-width: 1080px) {
+  .room .drawnix .draw-toolbar {
+    top: 75px;
+  }
+}
+@media (max-width: 630px) {
+  .room .mori-ui .right {
+    top: auto;
+    bottom: 14px;
+    right: 12px;
+    gap: 1px;
+    padding: 2px;
+  }
+  .room .right span {
+    display: none;
+  }
+  .room .identity strong {
+    max-width: 38vw;
+  }
+  .room .identity {
+    max-width: 94vw;
+  }
+  .room .identity small {
+    overflow: auto;
+    max-height: 30px;
+  }
+}

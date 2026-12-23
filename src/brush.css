@@ -1,0 +1,44 @@
+.brush-settings {font:12px/1.5 'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:var(--ink,#282835)}
+.brush-settings.is-open {width:min(242px,calc(100vw - 32px))}
+.brush-controls {display:grid;gap:5px;padding:8px 6px 4px;overflow:auto;overscroll-behavior:contain;max-height:calc(100dvh - 235px)}
+.tablet-brush .brush-controls {padding:9px 1px 0;overflow:visible;max-height:none}
+.brush-settings button {font:inherit;cursor:pointer}
+.brush-settings .brush-expand,.brush-switches button {
+  display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;
+  border:0;color:inherit;background:transparent;min-height:29px;
+}
+.brush-settings .brush-expand {width:100%;margin-top:3px}
+.brush-expand svg:last-child {margin-left:auto}
+.brush-expand[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.brush-settings .brush-expand:hover,.brush-switches button:hover {background:#f1f0f7;color:#3732a0}
+.brush-preview {border-radius:7px;background:#f8f8fb;border:1px solid #ececf2;overflow:hidden}
+.brush-preview svg {display:block;width:100%;height:56px}
+.brush-switches {display:flex;align-items:center;gap:2px}
+.brush-switches button[aria-pressed] {background:#f1f0f7;color:#424254}
+.brush-switches button[aria-pressed=true] {background:#e5e4ff;color:#3732a0}
+.brush-switches button:last-child {margin-left:auto;color:#625acc}
+.brush-settings .brush-slider {display:block;font:inherit;padding:0;user-select:none}
+.brush-slider output {float:right;font-variant-numeric:tabular-nums}
+.brush-settings .brush-slider input {
+  display:block;width:100%;height:22px;appearance:none;-webkit-appearance:none;
+  margin:0;border:0;padding:0;cursor:pointer;touch-action:none;
+  background:linear-gradient(to right,#bfbcff var(--brush-level),#ececf3 var(--brush-level)) center / 100% 4px no-repeat;
+}
+.brush-slider input::-webkit-slider-thumb {
+  -webkit-appearance:none;appearance:none;background:#41414c;width:15px;height:15px;border:0;border-radius:50%;
+}
+.brush-slider input::-moz-range-thumb {background:#41414c;width:15px;height:15px;border:0;border-radius:50%}
+.brush-controls small {color:#7b7b8f;font-size:11px;line-height:1.5}
+.workspace .drawnix .ex-properties.tablet-brush .selected-shape-actions {
+  top:clamp(0px,calc(100dvh - 705px),112px);
+  max-height:calc(100dvh - 139px - clamp(0px,calc(100dvh - 705px),112px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain;
+}
+@media(pointer:coarse) {
+  .brush-settings .brush-slider input {height:27px}
+  .brush-switches button {min-height:34px;padding-inline:6px}
+  .brush-settings .brush-expand {min-height:36px}
+}
+@media(max-height:480px) {
+  .brush-controls {max-height:calc(100dvh - 208px)}
+}

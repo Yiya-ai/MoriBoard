@@ -1,0 +1,583 @@
+html,
+body,
+#root,
+.workspace {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+:root {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #282b3d;
+  --accent: #6654d9;
+  --rim: 1px solid #e6e6ee;
+  --shadow: 0 2px 6px #20203c08, 0 4px 18px #2928590a, 0 1px 2px #46436106;
+  --edge: 20px;
+}
+.workspace {
+  background: #fcfcfe;
+}
+.workspace.dotted .plait-board-container .board-host-svg {
+  background-image: radial-gradient(circle, #dedee9 0.87px, transparent 1.12px);
+  background-size: var(--gap) var(--gap);
+}
+.workspace:is(.dark, .starry) .plait-board-container {
+  background-color: #212431;
+}
+.workspace:is(.dark, .starry).dotted .plait-board-container .board-host-svg {
+  background-image: radial-gradient(circle, #ffffff24 1px, transparent 1.1px);
+}
+.workspace:is(.dark, .starry)
+  .plait-board-container
+  .plait-text-container
+  span[style*='rgb(52, 53, 71)'] {
+  color: #efeeff !important;
+}
+.workspace .drawnix {
+  --color-primary: var(--accent);
+  --color-on-surface: #363848;
+  --color-surface-primary-container: #ebe8ff;
+  --color-on-primary-container: #5e47dc;
+  --lg-button-size: 39px;
+  --lg-icon-size: 20px;
+  --border-radius-md: 8px;
+  --shadow-island: var(--shadow);
+  --island-border-color: #e6e6ee;
+  --color-surface-high: #f2f0fd;
+}
+.workspace .drawnix :is(.draw-toolbar, .app-toolbar, .zoom-toolbar) {
+  padding: 5px;
+  border-radius: 14px;
+  z-index: 3;
+}
+.workspace .drawnix .draw-toolbar {
+  top: var(--edge);
+}
+.drawnix .draw-toolbar > .stack {
+  gap: 3px;
+  align-items: center;
+}
+.drawnix .draw-toolbar > .stack > .tool-icon:is(:nth-child(3), :last-child) {
+  margin-left: 12px;
+}
+.drawnix .draw-toolbar > .stack > .tool-icon:is(:nth-child(3), :last-child):before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 8px;
+  height: 23px;
+  border-left: var(--rim);
+}
+.workspace .drawnix .zoom-toolbar,
+.workspace .drawnix .app-toolbar {
+  top: auto;
+  bottom: var(--edge);
+  left: var(--edge);
+  right: auto;
+  transform: none;
+  width: max-content;
+  display: block;
+  --lg-button-size: 32px;
+  --lg-icon-size: 18px;
+  border-radius: 12px;
+}
+.workspace .drawnix .app-toolbar {
+  left: calc(var(--edge) + 185px);
+}
+.workspace .drawnix .app-toolbar .stack {
+  display: flex;
+  gap: 2px;
+}
+.workspace .drawnix .zoom-toolbar .zoom-menu-trigger {
+  width: 52px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.workspace .zoom-toolbar .stack {
+  gap: 2px;
+}
+.workspace .drawnix .zoom-toolbar button:last-child {
+  margin-left: 4px;
+}
+.workspace .drawnix .theme-toolbar {
+  display: none;
+}
+.workspace .drawnix .island.popup-toolbar {
+  z-index: 5;
+}
+.workspace .drawnix .tool-icon:has(input:focus-visible) {
+  outline: 2px solid #958ce6;
+}
+.mori-ui {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.mori-ui * {
+  box-sizing: border-box;
+}
+.mori-ui button,
+.mori-ui select,
+.mori-ui input,
+.mori-ui textarea {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+.mori-ui button,
+.mori-ui select {
+  cursor: pointer;
+}
+.mori-ui button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 8px;
+  transition: background 0.14s;
+  white-space: nowrap;
+  user-select: none;
+}
+.mori-ui button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.mori-ui button:hover:not(:disabled),
+.mori-ui button.chosen {
+  background: #f1f0fc;
+  color: var(--accent);
+}
+.mori-ui button:focus-visible,
+.mori-ui select:focus-visible {
+  outline: 2px solid #8575e9;
+}
+.mori-ui svg {
+  flex: none;
+}
+.mori-ui .dock {
+  border: var(--rim);
+  border-radius: 13px;
+  background: white;
+  box-shadow: var(--shadow);
+}
+.mori-ui .identity,
+.mori-ui .right,
+.mori-ui .foot,
+.mori-ui .pane {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mori-ui .identity {
+  left: var(--edge);
+  top: var(--edge);
+  height: 48px;
+  padding: 5px;
+  gap: 3px;
+}
+.identity button {
+  padding: 5px 7px;
+  gap: 10px;
+}
+.identity strong {
+  font-size: 15px;
+  font-weight: 600;
+  max-width: 14vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.identity .saved {
+  padding: 0 9px;
+  border-left: var(--rim);
+  display: flex;
+  align-items: center;
+  color: #888d9e;
+}
+.identity .error {
+  color: #ab253b;
+  font-size: 11px;
+  max-width: 102px;
+}
+.mori-ui .right {
+  top: var(--edge);
+  right: var(--edge);
+}
+.right .dock {
+  height: 46px;
+  padding: 0 16px;
+  font-weight: 500;
+  gap: 8px;
+}
+.mori-ui .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  box-shadow: 0 2px 4px #574abb17;
+}
+.mori-ui .primary:hover:not(:disabled) {
+  background: #5540cc;
+  color: white;
+}
+.mori-ui .foot {
+  bottom: var(--edge);
+  right: var(--edge);
+}
+.foot .dock {
+  height: 44px;
+  border-radius: 12px;
+}
+.foot .settings {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 2px;
+}
+.foot .settings button {
+  width: 34px;
+  height: 34px;
+}
+.foot .help {
+  width: 44px;
+}
+.mori-ui .pane {
+  display: block;
+  z-index: 20;
+  top: 82px;
+  width: 296px;
+  max-width: calc(100% - var(--edge) * 2);
+  max-height: calc(100dvh - 105px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 36px #26244318,
+    0 2px 8px #27244509;
+  animation: drop 0.14s ease-out;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.pane header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 8px 6px;
+}
+.pane header b {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+}
+.pane header button {
+  padding: 7px;
+  color: #72758a;
+}
+.pane :is(p, h4) {
+  font-size: 12px;
+  color: #707285;
+  margin: 6px 10px 8px;
+  line-height: 1.65;
+}
+.pane h4 {
+  margin-top: 20px;
+  font-weight: 500;
+}
+.pane hr {
+  margin: 7px 4px;
+  border: 0;
+  border-bottom: var(--rim);
+}
+.pane:is(.projects, .rename, .templates) {
+  left: var(--edge);
+}
+.pane:is(.export, .note, .library, .theme, .help) {
+  right: var(--edge);
+}
+.pane:is(.theme, .help) {
+  top: auto;
+  bottom: 76px;
+}
+.pane.theme {
+  width: 180px;
+}
+.pane i {
+  width: 17px;
+  height: 17px;
+  border-radius: 6px;
+}
+.pane:is(.note, .library) {
+  width: 366px;
+  padding: 14px;
+}
+.pane .action,
+.pane .preview {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px;
+  gap: 11px;
+  min-height: 40px;
+}
+.pane .action > span,
+.pane .preview > span {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+.pane .action svg,
+.pane .preview svg {
+  color: #696b81;
+}
+.pane small {
+  font-size: 12px;
+  color: #808397;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane .wide {
+  width: 100%;
+  padding: 10px;
+  margin: 4px 0 8px;
+}
+.pane .pages {
+  max-height: 32dvh;
+  overflow: auto;
+}
+.pane input,
+.pane textarea,
+.find {
+  padding: 10px;
+  margin-bottom: 6px;
+  width: 100%;
+  border: var(--rim);
+  border-radius: 9px;
+  outline: none;
+}
+.pane input:focus,
+.find:focus-within,
+.pane textarea:focus {
+  border-color: #a59bf1;
+}
+.pane .find {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #848597;
+  background: #fafafd;
+}
+.pane .find input {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #212235;
+}
+.pane .title {
+  font-weight: 600;
+  font-size: 19px;
+  border-color: transparent;
+}
+.pane textarea {
+  min-height: 140px;
+  resize: vertical;
+  line-height: 1.7;
+  height: clamp(150px, 35dvh, 460px);
+  background: #fafafe;
+}
+.pane .assoc {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #74768c;
+  padding: 4px;
+}
+.pane .assoc select {
+  flex: 1;
+  min-width: 0;
+}
+.pane .assoc button {
+  color: var(--accent);
+}
+.pane .keys {
+  padding: 6px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pane kbd {
+  font:
+    12px 'Segoe UI',
+    sans-serif;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #f1f1f7;
+}
+.mori-ui .message {
+  position: fixed;
+  z-index: 2000;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  background: #34344a;
+  color: #fff;
+  border-radius: 12px;
+  width: max-content;
+  max-width: 85vw;
+  pointer-events: none;
+}
+.blank {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  width: 300px;
+}
+.blank h2 {
+  font-weight: 500;
+  margin: 14px 0 24px;
+  color: #818199;
+}
+.blank button {
+  pointer-events: auto;
+  margin: 5px;
+  padding: 10px 13px;
+}
+@media (max-width: 1020px) {
+  :root {
+    --edge: 12px;
+  }
+  .workspace .drawnix {
+    --lg-button-size: 35px;
+    --lg-icon-size: 18px;
+  }
+  .identity .saved {
+    display: none;
+  }
+  .identity strong {
+    max-width: 100px;
+  }
+  .right .dock {
+    padding: 0 11px;
+  }
+  .right .library span {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .workspace .drawnix .draw-toolbar {
+    top: 70px;
+  }
+  .mori-ui .pane:not(.theme, .help) {
+    top: 65px;
+    max-height: calc(100dvh - 80px);
+  }
+  .right .library span {
+    display: block;
+  }
+  .identity strong {
+    max-width: 32vw;
+  }
+  .mori-ui .right {
+    gap: 6px;
+  }
+  .mori-ui .identity,
+  .right .dock {
+    height: 42px;
+  }
+}
+@media (max-width: 540px) {
+  .workspace .drawnix .draw-toolbar {
+    --lg-button-size: min(8.4vw, 36px);
+    --lg-icon-size: 17px;
+    top: 65px;
+    padding: 4px;
+  }
+  .drawnix .draw-toolbar > .stack {
+    gap: 1px;
+  }
+  .drawnix .draw-toolbar > .stack > .tool-icon:is(:nth-child(3), :last-child) {
+    margin-left: 4px;
+  }
+  .drawnix .draw-toolbar > .stack > .tool-icon:before {
+    display: none;
+  }
+  .right .library span {
+    display: none;
+  }
+  .identity strong {
+    max-width: 29vw;
+    font-size: 14px;
+  }
+  .identity button {
+    gap: 5px;
+  }
+  .workspace .drawnix .zoom-toolbar,
+  .workspace .drawnix .app-toolbar {
+    --lg-button-size: 28px;
+    --lg-icon-size: 16px;
+    padding: 4px;
+  }
+  .workspace .drawnix .zoom-toolbar .zoom-menu-trigger {
+    width: 44px;
+    font-size: 12px;
+  }
+  .workspace .drawnix .app-toolbar {
+    left: var(--edge);
+    bottom: 60px;
+  }
+  .mori-ui .foot {
+    gap: 5px;
+  }
+  .foot .dock {
+    height: 38px;
+  }
+  .foot .help {
+    width: 38px;
+  }
+  .foot .settings button {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mori-ui * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.workspace.watch .drawnix :is(.app-toolbar, .draw-toolbar, .theme-toolbar, .popup-toolbar) {
+  display: none;
+}
+.watch-info {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  border: var(--rim);
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 14px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+}
+.watch-info span {
+  color: var(--accent);
+}
+.watch-info small {
+  color: #707285;
+}

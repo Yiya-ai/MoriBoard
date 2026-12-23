@@ -1,0 +1,11 @@
+# Include inside an existing HTTPS server block for a dedicated host.
+# Keep the port in sync with YIYA_PORT. Protect the site before enabling rooms.
+location / {
+    client_max_body_size 16m;
+    proxy_pass http://127.0.0.1:7281;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+    proxy_read_timeout 30s;
+}

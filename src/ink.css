@@ -1,0 +1,98 @@
+.workspace.studio .mori-ui .pane.ink {
+  top: auto;
+  right: var(--edge);
+  bottom: 72px;
+  width: 306px;
+  max-height: calc(100dvh - 150px);
+  padding: 12px;
+}
+.studio .mori-ui:has(.pane.ink) .side-tools {
+  visibility: hidden;
+}
+/* Adapted from Excalidraw's .buttonList, outlineButtonIconStyles and
+   light palette (css/styles.scss, variables.module.scss, theme.scss).
+   Equal-width buttons leave room for the Chinese action names. */
+.pane.ink .ink-group {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  margin: 14px 0 0;
+}
+.pane.ink .ink-group legend {
+  margin: 0 0 6px;
+  padding: 0 3px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #414459;
+}
+.ink-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.pane.ink .ink-row button {
+  gap: 5px;
+  padding: 0 2px;
+  min-height: 2rem;
+  font-size: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  color: #1b1b1f;
+  background: #f5f5f9;
+}
+.pane.ink .ink-row button:hover:not(:disabled) {
+  background: #f1f0ff;
+}
+.pane.ink .ink-row button[aria-pressed='true'],
+.pane.ink .ink-row button[aria-pressed='true']:hover {
+  color: #030064;
+  background: #e0dfff;
+  border-color: #e0dfff;
+}
+.pane.ink .ink-row button:active:not(:disabled) {
+  border-color: #5753cf;
+}
+.pane.ink button:focus-visible {
+  outline: 2px solid #6965db;
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .pane.ink .ink-row button,
+  .pane.ink .segments button,
+  .pane.ink .ink-new {
+    min-height: 44px;
+  }
+  .pane.ink .ink-row button {
+    font-size: 13px;
+  }
+}
+.ink-new {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 5px 3px;
+  border-top: var(--rim);
+  margin-top: 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pane.ink .ink-new input {
+  appearance: auto;
+  margin: 0;
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+.pane.ink .segments button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.pane.ink p {
+  margin: 6px 5px 2px;
+}
+@media (max-width: 360px) {
+  .studio .foot .settings button {
+    width: 25px;
+  }
+}

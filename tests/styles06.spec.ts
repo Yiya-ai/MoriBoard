@@ -1,0 +1,25 @@
+import { test, expect } from '@playwright/test'
+test('调色板快捷键、复制图形样式、撤销与图层',async({page:p})=>{
+  const btn=(name:string)=>p.getByRole('button',{name,exact:true}).first()
+  await p.goto('/',{waitUntil:'networkidle'})
+  for(const label of ['切换画布','新建画布','流程图'])await btn(label).click()
+  await p.getByText('发布上线',{exact:true}).first().click()
+  for(const [key,label] of [['g','背景调色板'],['s','描边调色板']]){
+    await p.keyboard.press(key)
+    await expect(p.getByRole('dialog',{name:label})).toBeVisible()
+    await p.keyboard.press('Escape')
+  }
+  await btn('背景 #a5d8ff').click()
+  await btn('粗线').click()
+  await p.keyboard.press('Control+Alt+c')
+  await expect(p.getByText('已复制图形样式')).toBeVisible()
+  await p.getByText('通过？',{exact:true}).first().click()
+  await p.keyboard.press('Control+Alt+v')
+  await expect(btn('背景 #a5d8ff')).toHaveAttribute('aria-pressed','true')
+  await expect(btn('粗线')).toHaveAttribute('aria-pressed','true')
+  await p.keyboard.press('Control+z')
+  await expect(btn('背景 #a5d8ff')).toHaveAttribute('aria-pressed','false')
+  await p.getByText('通过？',{exact:true}).first().click()
+  await p.keyboard.press('Control+Shift+BracketRight')
+  await expect(p.locator('.element-host > [plait-data-id]').last()).toContainText('通过？')
+})

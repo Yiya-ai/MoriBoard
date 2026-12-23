@@ -1,0 +1,25 @@
+[Unit]
+Description=Yiya MoriBoard
+After=network.target
+
+[Service]
+Type=simple
+User=yiya
+Group=yiya
+WorkingDirectory=/opt/yiya
+ExecStart=/usr/bin/node /opt/yiya/serve.mjs
+Environment=NODE_ENV=production
+Environment=MORI_HOST=127.0.0.1 MORI_PORT=7281 MORI_ROOMS=off
+Environment=MORI_DATA_DIR=/var/lib/yiya/rooms
+StateDirectory=yiya
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

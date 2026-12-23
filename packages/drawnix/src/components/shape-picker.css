@@ -1,0 +1,13 @@
+.drawnix .symbol-library {
+  --button:36px;max-height:calc(100dvh - 164px);overflow:auto;overscroll-behavior:contain;
+  padding:3px 6px 8px;scrollbar-width:thin;
+}
+.symbol-library h4 {font-size:12px;font-weight:500;color:#69687c;margin:9px 5px 5px}
+.symbol-library section+section {border-top:1px solid #eeeef4;margin-top:6px}
+.symbol-library .symbol-grid {display:grid;grid-template-columns:repeat(7,var(--button));gap:2px}
+.drawnix .symbol-library .tool-icon .tool-icon__icon {
+  display:grid;place-items:center;width:var(--button);height:var(--button);border-radius:8px;
+}
+.drawnix .symbol-library .tool-icon svg {width:21px;height:21px}
+@media(pointer:coarse){.drawnix .symbol-library {--button:min(12vw,42px)}}
+@media(max-width:380px){.drawnix .symbol-library {--button:11.4vw}}

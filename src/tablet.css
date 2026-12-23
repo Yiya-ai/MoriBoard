@@ -1,0 +1,119 @@
+.room-pen:empty {
+  display: none;
+}
+.mori-ui .room-pen {
+  position: absolute;
+  right: var(--edge);
+  top: 50%;
+  padding: 4px;
+}
+.mori-ui .room-pen button {
+  width: 44px;
+  height: 44px;
+}
+.pen-switch span {
+  position: fixed;
+  bottom: 130px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 24px;
+  border-radius: 10px;
+  padding: 5px 12px;
+  background: #353447;
+  color: #fff;
+  pointer-events: none;
+  visibility: hidden;
+}
+.pen-switch span {
+  animation: penNotice 2.2s both;
+}
+@keyframes penNotice {
+  0%,
+  85% {
+    visibility: visible;
+    opacity: 1;
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+.workspace:has(.pen-switch) .side-tools {
+  transform: none;
+  top: calc(50% - 108px);
+}
+@media (pointer: coarse) {
+  .workspace .plait-board-container {
+    touch-action: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+  }
+  .workspace .mori-ui button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .workspace .mori-ui input,
+  .workspace .mori-ui textarea {
+    font-size: 16px;
+  }
+  .workspace .mori-ui .pane {
+    overscroll-behavior: contain;
+  }
+  .workspace .mori-ui .foot,
+  .workspace .drawnix .zoom-toolbar {
+    bottom: max(var(--edge), env(safe-area-inset-bottom));
+  }
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
+  .studio .drawnix .draw-toolbar {
+    --lg-button-size: 44px;
+    --lg-icon-size: 21px;
+  }
+  .studio .drawnix .draw-toolbar .tool-icon__keybinding {
+    display: none;
+  }
+  .studio .side-tools button,
+  .studio .foot .settings button {
+    width: 42px;
+    height: 42px;
+  }
+  .studio .foot .dock {
+    height: 50px;
+  }
+  .studio .foot .help {
+    width: 50px;
+  }
+  .studio .mori-ui .action,
+  .studio .mori-ui .preview {
+    min-height: 44px;
+  }
+  .studio .mori-ui .outline-row {
+    min-height: 42px;
+  }
+  .studio .mori-ui .outline-tree button {
+    min-height: 36px;
+  }
+  .studio .mori-ui .segments button {
+    min-height: 38px;
+  }
+  .studio .drawnix .app-toolbar {
+    bottom: max(var(--edge), env(safe-area-inset-bottom));
+  }
+  .studio .mori-ui .pane.ink {
+    bottom: calc(62px + max(var(--edge), env(safe-area-inset-bottom)));
+  }
+}
+@media (pointer: coarse) and (min-width: 700px) and (max-width: 1160px) {
+  .workspace.studio .drawnix .draw-toolbar,
+  .workspace.room .drawnix .draw-toolbar {
+    top: 74px;
+  }
+}
+@media (max-width: 620px), (max-height: 530px) {
+  .workspace.studio:has(.pen-switch) .side-tools {
+    top: auto;
+  }
+}

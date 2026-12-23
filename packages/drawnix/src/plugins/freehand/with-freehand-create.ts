@@ -1,0 +1,150 @@
+import {
+  PlaitBoard,
+  Point,
+  Transforms,
+  isMainPointer,
+  toHostPoint,
+  toViewBoxPoint,
+} from '@plait/core';
+import { isDrawingMode } from '@plait/common';
+import { createFreehandElement, getFreehandDrawOptions, getFreehandPointers } from './utils';
+import { Freehand, FreehandShape } from './type';
+import { FreehandGenerator } from './freehand.generator';
+import { FreehandSmoother } from './smoother';
+import { readDynamics } from './dynamics';
+import { isTwoFingerMode } from '@plait-board/react-board';
+
+// Excalidraw 9743fa54 App.tsx (MIT): use raw positions, skip duplicate
+// movement and include the release point. Plait additionally supports fills.
+export const withFreehandCreate = (board: PlaitBoard) => {
+  const { pointerDown, pointerMove, pointerUp, pointerCancel, globalPointerUp, touchStart } = board;
+  const generator = new FreehandGenerator(board);
+  let smoother: FreehandSmoother | undefined;
+  const position = (x: number, y: number) => toViewBoxPoint(board, toHostPoint(board, x, y));
+  const pressure = (e: PointerEvent) => {
+    const p = Math.min(1, Math.max(0, e.pressure));
+    return stroke?.moriBrush === 'classic' ? Math.round(1000 * p) / 1000 : p;
+  };
+  let stroke: Freehand | null = null;
+  let origin: PointerEvent | null = null;
+  let leftStart = false;
+  let frame: number | undefined;
+
+  function preview() {
+    frame = undefined;
+    if (stroke && PlaitBoard.getHost(board)?.isConnected) {
+      generator.preview(stroke);
+    }
+  }
+
+  function sample(event: PointerEvent) {
+    if (!origin || !stroke) return;
+    const screen: Point = [event.clientX, event.clientY];
+    const filtered = stroke.moriBrush === 'classic'
+      ? smoother?.process(screen, { timestamp: event.timeStamp, pressure: stroke.pressures ? event.pressure : undefined })
+      : screen;
+    if (!filtered) return;
+    const point = position(...filtered);
+    const points = stroke.points;
+    const last = points[points.length - 1];
+    if (point[0] === last[0] && point[1] === last[1]) return;
+
+    // Some pens report the mouse sentinel on initial contact, then real
+    // pressure during movement. Preserve alignment for all earlier samples.
+    if (origin.pointerType === 'pen' && stroke.moriPressure !== 'constant' && !stroke.pressures && event.pressure !== 0.5) {
+      stroke.pressures = Array(points.length).fill(0.5);
+    }
+    if (Math.hypot(event.clientX - origin.clientX, event.clientY - origin.clientY) >= 8) leftStart = true;
+    points.push(point);
+    stroke.pressures?.push(pressure(event));
+    if (frame === undefined) frame = requestAnimationFrame(preview);
+  }
+
+  function complete(release?: PointerEvent) {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    generator.destroy();
+    if (stroke && origin && release && !PlaitBoard.isReadonly(board)) {
+      const points = stroke.points;
+      const close = leftStart &&
+        Math.hypot(release.clientX - origin.clientX, release.clientY - origin.clientY) < 8;
+      // The classic smoother already produced its endpoint. Appending a raw
+      // release after that would create a long, abrupt tail.
+      if (close || stroke.moriBrush !== 'classic' || points.length === 1) {
+        const end: Point = close ? [...points[0]] : position(release.clientX, release.clientY);
+        if (!close && end[0] === points[0][0] && end[1] === points[0][1]) {
+          end[0] += 0.0001;
+          end[1] += 0.0001;
+        }
+        points.push(end);
+        if (stroke.pressures) stroke.pressures.push(close ? stroke.pressures[0] : pressure(release));
+      }
+      Transforms.insertNode(board, stroke, [board.children.length]);
+    }
+    origin = stroke = null;
+    leftStart = false;
+    smoother = undefined;
+  }
+
+  board.touchStart = (event: TouchEvent) => {
+    if (PlaitBoard.isInPointer(board, getFreehandPointers()) && isDrawingMode(board)) {
+      return event.preventDefault();
+    }
+    touchStart(event);
+  };
+
+  board.pointerDown = (event: PointerEvent) => {
+    if (!origin && !PlaitBoard.isReadonly(board) && isMainPointer(event) &&
+        PlaitBoard.isInPointer(board, [FreehandShape.feltTipPen]) && isDrawingMode(board)) {
+      origin = event;
+      stroke = createFreehandElement(FreehandShape.feltTipPen, [position(event.clientX,event.clientY)], getFreehandDrawOptions(board));
+      const classic = localStorage.getItem('mori-brush-engine') === 'classic';
+      stroke.moriDynamics = readDynamics(classic);
+      if (classic) {
+        stroke.moriBrush = 'classic';
+        smoother = new FreehandSmoother({ smoothing: stroke.moriDynamics.streamline, pressureSensitivity: 0.6 });
+        smoother.process([event.clientX,event.clientY], {timestamp:event.timeStamp});
+      }
+      const fill = localStorage.getItem('mori-brush-fill');
+      if (fill && (fill === 'transparent' || /^#[0-9a-f]{6}$/i.test(fill))) stroke.fill = fill;
+      const opacity = localStorage.getItem('mori-brush-opacity');
+      if (opacity && Number(opacity) >= 0 && Number(opacity) < 100) stroke.opacity = Number(opacity) / 100;
+      if (localStorage.getItem('mori-brush-pressure') === 'constant') {
+        stroke.moriPressure = 'constant';
+      } else if (event.pointerType === 'pen' && (event.pressure !== 0.5 || stroke.moriBrush === 'classic')) {
+        stroke.pressures = [pressure(event)];
+      }
+      // Mark the contact immediately, without waiting for motion or a lift.
+      preview();
+    }
+    pointerDown(event);
+  };
+
+  board.pointerMove = (event: PointerEvent) => {
+    if (!origin) return pointerMove(event);
+    if (event.pointerId !== origin.pointerId) return;
+    if (isTwoFingerMode(board)) return complete();
+    if (origin.pointerType === 'pen') {
+      // Not available on every iPadOS version or on non-secure LAN origins.
+      for (const child of event.getCoalescedEvents?.() ?? []) sample(child);
+    }
+    sample(event);
+  };
+
+  board.pointerCancel = (event: PointerEvent) => {
+    if (origin?.pointerId === event.pointerId) complete();
+    pointerCancel(event);
+  };
+
+  board.pointerUp = (event: PointerEvent) => {
+    if (origin?.pointerId === event.pointerId) complete(event);
+    pointerUp(event);
+  };
+
+  board.globalPointerUp = (event: PointerEvent) => {
+    if (origin?.pointerId === event.pointerId) complete();
+    globalPointerUp(event);
+  };
+
+  return board;
+};

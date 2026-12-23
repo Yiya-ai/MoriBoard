@@ -1,0 +1,103 @@
+/* Excalidraw's compact FontPicker top picks and radio-button spacing. */
+.mori-font-controls {
+  display: grid;
+  gap: 12px;
+}
+.mori-font-controls fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mori-font-controls legend {
+  color: inherit;
+  padding: 0;
+  font: inherit;
+  font-size: .75rem;
+  margin-bottom: .375rem;
+}
+.mori-font-controls fieldset > div {
+  display: flex;
+  gap: .25rem;
+}
+.mori-font-controls fieldset button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  color: #1b1b1f;
+  background: #f1f0f5;
+  cursor: pointer;
+}
+.mori-font-controls fieldset button:hover { background: #e7e5ed; }
+.mori-font-controls fieldset button[aria-pressed=true] {
+  color: #403e6a;
+  background: #e0dfff;
+}
+.mori-font-controls fieldset button:focus-visible {
+  outline: 2px solid #6965db;
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .mori-font-controls fieldset button { width: 40px; height: 40px; }
+}
+
+/* Adapted from Excalidraw FontPicker.scss. */
+.mori-font-picker {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  z-index: 12;
+  width: min(232px, 94vw);
+  max-height: min(420px, 82dvh);
+  padding: 10px;
+  gap: 8px;
+  border: 1px solid var(--edge-color);
+  border-radius: 12px;
+  box-shadow: 0 1px 5px #0000000b, 0 6px 16px #14142f0c;
+  color: var(--ink);
+  background: var(--panel-bg);
+}
+.mori-font-picker input {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.mori-font-picker [role=listbox] {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ex-properties .mori-font-picker button[role=option] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 9px;
+  width: 100%;
+  height: max(36px, var(--button-size));
+  font-size: 16px;
+  background: transparent;
+  color: inherit;
+}
+.ex-properties .mori-font-picker button[role=option][data-highlighted=true] {
+  background: var(--active);
+  color: #403e6a;
+}
+.mori-font-sample {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--edge-color);
+  font-size: 20px;
+  padding: 8px 6px 0;
+}
+@media (pointer: coarse) {
+  .mori-font-picker input { font-size: 16px; }
+}

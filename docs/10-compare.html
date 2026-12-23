@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>森屿白板 0.10 · 官网对照</title>
+<style>
+body{margin:0;background:#f7f7fb;color:#28273b;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+main{margin:4vw auto;padding:0 3vw;max-width:1760px}h1{font-size:26px;margin:0}
+p{color:#69677b;margin:.4em 0 1.5em}nav{display:flex;gap:12px;flex-wrap:wrap}
+div{display:flex;background:white;padding:4px;border:1px solid #e4e3ed;border-radius:11px}
+button{border:0;border-radius:8px;cursor:pointer;background:transparent;padding:8px 16px;font:inherit;color:inherit}
+button[aria-pressed=true]{color:#4c48a4;background:#e9e8fd}section{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+figure{margin:24px 0 10px}figcaption{font-weight:600;margin-bottom:.6em}img{width:100%;border-radius:10px;box-shadow:0 1px 6px #2b245414}
+a{color:#5652bb}figure a{cursor:zoom-in}@media(max-width:880px){section{display:block}}
+</style>
+<main>
+<h1>森屿白板 0.10 · 绘图工具对照</h1>
+<p>在 1440 × 900 的 Edge 窗口中分别操作 <a href="https://excalidraw.com/">Excalidraw 官网</a>和本地白板。选择工具对照面板与操作入口，点击图片查看原图。</p>
+<nav aria-label="选择工具"><div><button data-view="frame">容器画框</button><button data-view="bucket">油漆桶</button><button data-view="sketch">手绘转形状</button></div></nav>
+<section>
+<figure><figcaption>Excalidraw 官网</figcaption><a href="10-official-frame.png"><img alt="Excalidraw 官网截图" src="10-official-frame.png"></a></figure>
+<figure><figcaption>森屿白板 · 纸飞机实验室</figcaption><a href="10-mori-frame.png"><img alt="森屿白板截图" src="10-mori-frame.png"></a></figure>
+</section>
+<p role="status"></p>
+<a href="10-纸飞机实验室.excalidraw" download>下载可编辑示例</a>　<a href="09-compare.html">查看 0.9 工具栏与 Drawnix 对照</a>
+</main>
+<script>
+const descriptions={
+ frame:'本地示例选中倾斜的子画框。属性面板增加上级选择、角度输入和左右旋转按钮，标题沿框边排列。嵌套与旋转是本项目的扩展。',
+ bucket:'油漆桶沿用背景色、填充纹理与透明度控件。点按纸飞机的一个面即可单独换色，按 Esc 退出。',
+ sketch:'使用 Shift + X 进入手绘转形状。沿用图形属性面板预设样式，收笔后可继续编辑。普通画笔仍保留自由笔迹。'
+}
+const buttons=document.querySelectorAll('button[data-view]')
+function choose(key){
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===key)))
+ document.querySelectorAll('figure img').forEach((image,i)=>{
+  image.parentElement.href=image.src='10-'+(i?'mori':'official')+'-'+key+'.png'
+ })
+ document.querySelector('[role=status]').textContent=descriptions[key]
+}
+buttons.forEach(button=>button.onclick=()=>choose(button.dataset.view))
+choose('frame')
+</script></html>

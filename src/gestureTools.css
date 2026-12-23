@@ -1,0 +1,14 @@
+.gesture-layer {position:fixed;inset:0;z-index:2;touch-action:none;user-select:none;cursor:crosshair}
+.gesture-layer>svg {pointer-events:none}
+.workspace:has(.gesture-layer) .drawnix .ex-properties{display:none}
+.gesture-layer .ex-properties {cursor:default}
+.gesture-options{display:flex;align-items:center;gap:12px;position:fixed;top:70px;left:50%;
+  transform:translateX(-50%);font:12px/1.5 'Segoe UI','Microsoft YaHei',sans-serif;
+  cursor:default;pointer-events:none;color:#747483;background:#ffffffed;border-radius:8px;
+  width:max-content;max-width:90vw;padding:2px 6px}
+.gesture-options button{border:0;background:transparent;color:#5652bb;border-radius:6px;
+  min-height:28px;min-width:34px;padding:0 6px;cursor:pointer;pointer-events:auto}
+.gesture-options button:hover{background:#e8e7ff}
+.workspace:is(.dark,.starry) .gesture-options {color:#eee;background:#292934}
+.workspace:has(.gesture-layer,.frame-create) .HintViewer{display:none}
+@media(max-width:960px){.gesture-options{top:118px}}

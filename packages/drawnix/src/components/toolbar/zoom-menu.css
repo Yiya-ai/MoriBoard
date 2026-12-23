@@ -1,0 +1,44 @@
+.drawnix .zoom-toolbar button.zoom-menu-trigger {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.ex-zoom-menu {
+  padding: 6px;
+  width: min(228px, calc(100vw - 32px));
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  background: white;
+  border-radius: 12px;
+  color: #1b1b1f;
+}
+.ex-zoom-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ex-zoom-menu button:nth-child(3) { margin-top: 12px; position: relative; }
+.ex-zoom-menu button:nth-child(3)::before {
+  content: '';
+  position: absolute;
+  inset: -6px 4px auto;
+  border-top: 1px solid #e7e7ee;
+}
+.ex-zoom-menu button:enabled:is(:hover,:focus-visible) { background: #f1f0ff; outline: none; }
+.ex-zoom-menu button:disabled { opacity: .42; cursor: default; }
+.ex-zoom-menu kbd { margin-inline-start: auto; font: 12px/1.4 sans-serif; color: #747480; }
+@media (pointer:coarse) { .ex-zoom-menu button { min-height: 44px; } }

@@ -1,0 +1,33 @@
+/* Excalidraw 9743fa54 ToolIcon.scss, HintViewer.scss and Island shadow (MIT). */
+.workspace.studio {--accent:#6965db;--shadow:0 0 0 1px #0000000a,0 1px 4px #00000006,0 7px 16px #0000000d}
+.workspace.studio .drawnix .draw-toolbar.App-toolbar {
+  border-radius:8px;border:0;box-shadow:var(--shadow);--tool-active:#030064;
+}
+.workspace.studio .drawnix .App-toolbar .ToolIcon__keybinding {font:10px/1 'Segoe UI',sans-serif;bottom:1px;right:2px;color:#aaaab3}
+.workspace.studio .drawnix .App-toolbar .ToolIcon--checked .ToolIcon__keybinding {color:#474467}
+.workspace.studio .drawnix .App-toolbar .ToolIcon__icon svg {width:17px;height:17px}
+@media(pointer:fine) and (min-width:740px) {
+  .workspace.studio .drawnix .draw-toolbar.App-toolbar {--lg-button-size:36px}
+  .workspace.studio .drawnix .draw-toolbar.App-toolbar>.stack {gap:4px}
+  .workspace.studio .mori-ui :is(.identity,.right .dock,.side-tools,.foot .dock){border-radius:8px;border:0}
+  .workspace.studio .mori-ui :is(.identity,.right .dock,.foot .dock){height:36px;font-size:13px}
+  .workspace.studio .identity strong {font-size:13px}
+  .workspace.studio .identity button {height:32px;padding:3px 5px}
+  .workspace.studio .identity button svg:first-child {max-height:24px}
+  .workspace.studio .mori-ui .right .dock {padding-inline:11px}
+  .workspace.studio .mori-ui .foot .dock,
+  .workspace.studio .drawnix :is(.zoom-toolbar,.app-toolbar){background:#ececf4;color:#1b1b1f;box-shadow:none;border:0;border-radius:8px;padding:2px}
+  .workspace.studio .drawnix .app-toolbar {left:calc(var(--edge) + 177px)}
+  .workspace.studio .drawnix :is(.zoom-toolbar,.app-toolbar) button:disabled{opacity:.32}
+  .workspace.studio .drawnix :is(.zoom-toolbar,.app-toolbar) button:not(:disabled):hover .tool-icon__icon {background:#dfdfe9}
+  .workspace.studio .mori-ui .side-tools {box-shadow:var(--shadow)}
+  .workspace.studio:has(.selected-shape-actions) .drawnix .app-toolbar :is(.duplicate,.trash) {display:none}
+  .workspace.studio .mori-ui .side-tools button {width:32px;height:32px}
+}
+.drawnix .HintViewer {position:absolute;pointer-events:none;width:100%;text-align:center;left:0;top:100%;margin-top:10px;color:#9999a5;font:12px/1.5 'Segoe UI','Microsoft YaHei',sans-serif}
+.drawnix .HintViewer kbd {display:inline-block;border:1px solid currentColor;border-radius:4px;padding:1px 3px;font:10px/1.1 monospace}
+.workspace.panel-open .HintViewer,.workspace:has(.draw-toolbar button:hover) .HintViewer {display:none}
+@media(max-width:960px),(pointer:coarse),(max-height:530px){.drawnix .HintViewer{display:none}}
+.drawnix .draw-toolbar:has(.flow-preview){z-index:4}
+.drawnix .flow-preview{position:absolute;top:calc(-1 * var(--edge));left:calc(50% - 50vw);width:100vw;height:100dvh;pointer-events:none;fill:#6965db14;stroke:#6965db;stroke-dasharray:6 4;stroke-width:1.5}
+@media(max-width:960px){.drawnix .flow-preview{top:-70px}}

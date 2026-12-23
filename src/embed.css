@@ -1,0 +1,24 @@
+.embed-actions>div:first-of-type {margin-bottom:6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;color:#65627d;white-space:nowrap}
+.embed-actions a {color:inherit}
+.embed-dialog,.embed-view-tools {font:14px/1.5 'Segoe UI','Microsoft YaHei',sans-serif;background:#fff;color:#22222c;border:0;border-radius:12px;box-shadow:0 0 0 1px #0000000c,0 8px 30px #22224420}
+.embed-dialog {width:min(380px,calc(100vw - 66px));padding:20px}
+.embed-dialog::backdrop {background:#1a1a2938}
+.embed-dialog h3 {display:flex;align-items:center;gap:8px;font-size:16px;margin:0 0 16px}
+.embed-dialog input {font:inherit;font-size:16px;color:inherit;width:100%;border:1px solid #dddde6;box-sizing:border-box;border-radius:8px;padding:10px 12px}
+.embed-dialog input:focus {outline:2px solid #6965db;outline-offset:1px}
+.embed-dialog p {font-size:13px;color:#686878;line-height:1.7;margin:14px 0 18px}
+.embed-dialog [role=alert] {display:block;color:#c54141;margin-top:10px;font-size:13px}
+.embed-dialog footer,.embed-view-tools {display:flex;align-items:center;gap:8px}
+.embed-dialog footer {justify-content:flex-end}
+.embed-dialog button,.embed-view-tools button {font:inherit;cursor:pointer;touch-action:manipulation;background:#f1f1f7;color:inherit;border-radius:8px;padding:8px 15px;border:0;white-space:nowrap}
+.embed-dialog button[type=submit] {background:#6965db;color:#fff}
+.embed-dialog button:hover,.embed-view-tools button:hover {filter:brightness(.95)}
+.embed-live {position:fixed;z-index:2;left:0;top:0;transform-origin:0 0;box-sizing:border-box;background:white;overflow:hidden;box-shadow:0 0 0 2px #6965db;border-radius:8px}
+.embed-live iframe {width:100%;height:100%;border:0;display:block}
+.embed-view-tools {position:fixed;z-index:20;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:min(420px,90vw);padding:5px 6px 5px 12px;font-size:13px;gap:12px}
+.embed-view-tools a {white-space:nowrap;color:#574fc6;text-decoration:none}
+.embed-view-tools a:hover {text-decoration:underline}
+.embed-view-tools span {white-space:nowrap;min-width:0;text-overflow:ellipsis;overflow:hidden}
+.embed-view-tools button {display:grid;place-items:center;padding:8px}
+@media(max-width:1000px){.embed-view-tools {bottom:78px}}
+@media(max-width:620px){.embed-view-tools {bottom:116px}}

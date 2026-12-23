@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>森屿白板 · 0.8 功能导览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6fa;color:#242335;font:14px/1.65 'Segoe UI','Microsoft YaHei',sans-serif}
+main{margin:auto;padding:24px;max-width:1600px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:18px;letter-spacing:.02em;margin:0}small{font-weight:500;color:#6864cf;margin-left:10px}
+nav{display:flex;gap:3px;padding:4px;border-radius:10px;background:white;box-shadow:0 1px 8px #28254310;overflow:auto}
+button{cursor:pointer;font:inherit;font-size:13px;white-space:nowrap;padding:7px 12px;border:none;border-radius:7px;background:white;color:#444456}
+button:hover{background:#f5f5fc}button[aria-pressed=true]{background:#e5e4ff;color:#3833a3}
+figure{margin:0;display:grid;justify-items:center}
+figcaption{margin:0 0 14px;color:#55556e;justify-self:start}
+img{display:block;max-width:100%;height:auto;max-height:calc(100dvh - 180px);border-radius:12px;box-shadow:0 0 0 1px #1514260a,0 7px 20px #1514260d}
+footer{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:12px;color:#737383}
+a{color:#534fb4;text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:720px){main{padding:14px}nav{width:100%}header{gap:12px}img{max-height:none}}
+</style>
+<main>
+<header><h1>森屿白板<small>0.8</small></h1><nav aria-label="功能截图"></nav></header>
+<figure><figcaption aria-live="polite"></figcaption><a id="capture"><img alt=""></a></figure>
+<footer><a href="07-compare.html">对比历史笔迹</a><a href="工具栏与笔刷.md">操作与兼容说明</a>本地构建截图，可点击查看原尺寸。平板使用 Edge 触控模拟。</footer>
+</main>
+<script>
+const pages=[
+['精简工具栏','simple','在顶部「更多工具」或左上角画布菜单切换。精简模式显示七个入口，其他工具收在菜单里。'],
+['完整工具栏','home','默认显示完整工具栏。屏幕变窄时自动合并部分图标，保留可用的编辑空间。'],
+['经典画笔','ipad-classic','平板选择画笔，轻点左侧滑杆，选择「Drawnix 经典」。调整参数后预览即时更新。'],
+['Excalidraw','brush','桌面点击画笔下方的「画笔设置」。可以独立调整防抖、平滑、压感强度，点击「恢复默认」可还原。'],
+['图形与流程图','shapes','常用、基本图形和流程图合计 41 个入口。选中图形后可修改外观、文字、层级和连线。'],
+['画布查找','find','Ctrl / ⌘ F 查找当前画布文字，按 Enter 定位下一处。按 Esc 回到原位置。'],
+['缩略导航','overview','在「更多工具」中打开缩略图，点按或拖动右下角的视口定位。'],
+['平板竖屏','ipad-vertical','精简和完整工具栏都适用于平板。首次使用笔尖绘制会启用仅用笔绘制，右下角可手动切换。']
+]
+const nav=document.querySelector('nav')
+const caption=document.querySelector('figcaption')
+const capture=document.querySelector('#capture')
+const img=document.querySelector('img')
+function show(i){
+ const [title,name,text]=pages[i]
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ caption.textContent=text
+ img.alt=title
+ capture.href=img.src='08-'+name+'.png'
+}
+pages.forEach(([title],i)=>{const b=document.createElement('button');b.textContent=title;b.onclick=()=>show(i);nav.append(b)})
+show(0)
+</script>
+</html>

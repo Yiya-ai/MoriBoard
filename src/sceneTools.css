@@ -1,0 +1,11 @@
+.workspace .mori-more .menu-container {overflow-y:auto;scrollbar-width:thin}
+.workspace .object-lock {
+  position:fixed;z-index:1;transform:translate(-35%,-65%);width:26px;height:26px;
+  display:grid;place-items:center;cursor:pointer;padding:0;touch-action:manipulation;
+  background:white;color:#59569b;border:1px solid #ddddef;border-radius:8px;
+  box-shadow:0 1px 4px #29284b18;
+}
+.workspace .object-lock svg {width:15px;height:15px}
+.workspace .object-lock:hover,.workspace .object-lock:focus-visible{background:#e8e6ff}
+@media(pointer:coarse){.workspace .object-lock{width:36px;height:36px;border-radius:10px}}
+@media print{.object-lock{display:none!important}}

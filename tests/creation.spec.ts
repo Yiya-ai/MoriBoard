@@ -1,0 +1,53 @@
+import { test, expect } from '@playwright/test'
+test('第二个标签页只读跟随，编辑页关闭后可接管', async ({ page, context }) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.locator('.identity')).toBeVisible()
+  const second = await context.newPage()
+  await second.goto('/', { waitUntil: 'networkidle' })
+  await expect(second.getByText('本机实时预览')).toBeVisible()
+  await page.getByLabel('切换画布').click()
+  await page.getByText('新建画布').click()
+  await page.getByRole('button', { name: '流程图', exact: true }).click()
+  await expect(second.getByText('发布上线').first()).toBeVisible()
+  await page.close()
+  await expect(second.locator('.identity')).toContainText('方案评审流程')
+  await second.getByLabel('插入便签').click()
+  await expect(second.locator('.element-host')).toContainText('双击编辑便签')
+})
+
+test('空白画布创建矩形、手绘和导图，持久化后可重开', async ({ page: p }) => {
+  await p.goto('/', { waitUntil: 'networkidle' })
+  await p.getByLabel('切换画布').click()
+  await p.getByText('新建画布').click()
+  await p.getByRole('button', { name: '空白画布' }).click()
+  await p.waitForTimeout(350)
+  async function drag(x: number, y: number) {
+    await p.mouse.move(x, y)
+    await p.mouse.down()
+    await p.mouse.move(x + 90, y + 50, { steps: 10 })
+    await p.mouse.move(x + 130, y + 20, { steps: 10 })
+    await p.mouse.up()
+    await p.mouse.click(1130, 726)
+  }
+  await p.mouse.move(190, 290)
+  await p.keyboard.press('r')
+  await drag(205, 260)
+  await p.mouse.move(210, 466)
+  await p.keyboard.press('p')
+  await drag(210, 466)
+  await p.locator('label:has(input[aria-label^="思维导图"])').click()
+  await p.mouse.click(760, 460)
+  await p.waitForTimeout(250)
+  await p.mouse.click(1200, 735)
+  await p.waitForTimeout(500)
+  await p.reload({ waitUntil: 'networkidle' })
+  await p.getByRole('button', { name: '导出', exact: true }).click()
+  const download = p.waitForEvent('download')
+  await p.getByText('可编辑画布').click()
+  const file = await download
+  const { readFile } = await import('node:fs/promises')
+  const { elements } = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(elements.map((e: { type: string }) => e.type)).toEqual(
+    expect.arrayContaining(['geometry', 'freehand', 'mind']),
+  )
+})

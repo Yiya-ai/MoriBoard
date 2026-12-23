@@ -1,0 +1,456 @@
+import classNames from 'classnames';
+import { Island } from '../island';
+import Stack from '../stack';
+import { ToolButton } from '../tool-button';
+import { MindIcon, ShapeIcon, ExtraToolsIcon } from '../icons';
+import { IconButton } from './draw-toolbar/IconButton';
+import { LockButton } from './draw-toolbar/LockButton';
+import { folded, useToolbar } from './draw-toolbar/useToolbar';
+import { CanvasHints } from '../../../../../src/CanvasHints';
+import { createPortal } from 'react-dom';
+import { useTabletProperties } from '../../../../../src/TabletProperties';
+import { TabletBrush } from '../../../../../src/TabletBrush';
+import { useSimpleToolbar } from '../../../../../src/ToolbarMode';
+import { useExtraTool } from '../../../../../src/toolIndicator';
+import {
+  handIcon, SelectionIcon, RectangleIcon, DiamondIcon, EllipseIcon, ArrowIcon, LineIcon,
+  FreedrawIcon, TextIcon, ImageIcon, EraserIcon, stickyNoteToolIcon,
+} from './draw-toolbar/icons';
+import { useBoard } from '@plait-board/react-board';
+import {
+  ATTACHED_ELEMENT_CLASS_NAME,
+  clearSelectedElement, getSelectedElements, Transforms,
+  BoardTransforms,
+  PlaitBoard,
+  PlaitPointerType,
+} from '@plait/core';
+import { MindPointerType } from '@plait/mind';
+import { BoardCreationMode, setCreationMode } from '@plait/common';
+import { ArrowLineShape, BasicShapes, DrawPointerType, VectorLinePointerType, FlowchartSymbols } from '@plait/draw';
+import { FreehandPanel } from './freehand-panel/freehand-panel';
+import { ShapePicker, SHAPES } from '../shape-picker';
+import { ArrowPicker, ARROWS } from '../arrow-picker';
+import React, { useEffect, useState } from 'react';
+import { Popover, PopoverContent, PopoverTrigger } from '../popover/popover';
+import { FreehandShape } from '../../plugins/freehand/type';
+import {
+  DrawnixFreehandPointer,
+  DrawnixPointerType,
+  DrawnixToolState,
+  useDrawnix,
+} from '../../hooks/use-drawnix';
+import { ExtraToolsButton } from './extra-tools/extra-tools-button';
+import { addImage } from '../../utils/image';
+import { Translations, useI18n } from '../../i18n';
+
+
+export enum PopupKey {
+  'shape' = 'shape',
+  'arrow' = 'arrow',
+  'freehand' = 'freehand',
+}
+
+type AppToolButtonProps = {
+  titleKey?: keyof Translations;
+  shortcut?: string;
+  title?: string;
+  foldable?: boolean;
+  icon: React.ReactNode;
+  pointer?: DrawnixPointerType;
+  key?: PopupKey | 'image' | 'extra-tools';
+};
+
+const isBasicPointer = (pointer: string) => {
+  return pointer === PlaitPointerType.hand || pointer === PlaitPointerType.selection;
+};
+
+// Excalidraw Toolbar.tsx order plus Drawnix mind maps and its shape library.
+export const BUTTONS: AppToolButtonProps[] = [
+  { icon: handIcon, pointer: PlaitPointerType.hand, titleKey: 'toolbar.hand' },
+  { icon: SelectionIcon, pointer: PlaitPointerType.selection, titleKey: 'toolbar.selection', shortcut: 'V' },
+  { icon: RectangleIcon, pointer: BasicShapes.rectangle, titleKey: 'toolbar.shape.rectangle', shortcut: 'R', foldable: true },
+  { icon: DiamondIcon, pointer: BasicShapes.diamond, title: '菱形 — D', shortcut: 'D', foldable: true },
+  { icon: EllipseIcon, pointer: BasicShapes.ellipse, titleKey: 'toolbar.shape.ellipse', shortcut: 'O', foldable: true },
+  { icon: ArrowIcon, titleKey: 'toolbar.arrow', key: PopupKey.arrow, pointer: ArrowLineShape.straight },
+  { icon: LineIcon, pointer: VectorLinePointerType.vectorLine, title: '直线 · 折线双击结束 — L', shortcut: 'L', foldable: true },
+  { icon: FreedrawIcon, pointer: FreehandShape.feltTipPen, titleKey: 'toolbar.pen', key: PopupKey.freehand },
+  { icon: TextIcon, pointer: BasicShapes.text, titleKey: 'toolbar.text', shortcut: 'T' },
+  { icon: ImageIcon, titleKey: 'toolbar.image', key: 'image', shortcut: '9' },
+  { icon: EraserIcon, pointer: FreehandShape.eraser, titleKey: 'toolbar.eraser', shortcut: 'E', foldable: true },
+  { icon: MindIcon, pointer: MindPointerType.mind, titleKey: 'toolbar.mind', shortcut: 'M' },
+  { icon: ShapeIcon, titleKey: 'toolbar.shape', key: PopupKey.shape },
+  { icon: ExtraToolsIcon, titleKey: 'toolbar.extraTools', key: 'extra-tools' },
+];
+
+// TODO provider by plait/draw
+export const isArrowLinePointer = (board: PlaitBoard) => {
+  return isArrowLinePointerType(board.pointer);
+};
+
+export const isShapePointer = (board: PlaitBoard) => {
+  return isShapePointerType(board.pointer);
+};
+
+const isArrowLinePointerType = (pointer?: string) => {
+  return Object.values(ArrowLineShape).includes(pointer as ArrowLineShape);
+};
+
+const isShapePointerType = (pointer?: string) => {
+  return (
+    Object.values(BasicShapes).includes(pointer as BasicShapes) ||
+    Object.values(FlowchartSymbols).includes(pointer as FlowchartSymbols)
+  );
+};
+
+const isShapeMenuPointer = (pointer?: string) => {
+  return pointer !== BasicShapes.text && isShapePointerType(pointer);
+};
+
+const isFreehandPointer = (pointer?: string) => {
+  return pointer === FreehandShape.feltTipPen || pointer === FreehandShape.eraser;
+};
+
+export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
+  const board = useBoard();
+  const current = useExtraTool(board);
+  const { appState, setAppState } = useDrawnix();
+  const toolState = appState.toolState;
+  const { t } = useI18n();
+  const { locked, setLocked, compact: foldedLayout } = useToolbar(board, insertNote);
+  const simple=useSimpleToolbar();
+  const compact=simple || foldedLayout;
+  const tablet = useTabletProperties();
+  const container = PlaitBoard.getBoardContainer(board) ?? null;
+
+  const [freehandOpen, setFreehandOpen] = useState(false);
+  const [arrowOpen, setArrowOpen] = useState(false);
+  const [shapeOpen, setShapeOpen] = useState(false);
+  const showEraser = !tablet && !simple && compact && toolState.lastFreehandPointer === FreehandShape.eraser;
+  const penPointer = showEraser ? FreehandShape.eraser : FreehandShape.feltTipPen;
+  const currentShapePointer = isShapeMenuPointer(toolState.pointer)
+    ? toolState.pointer
+    : toolState.lastShapePointer;
+  const currentArrowPointer = isArrowLinePointerType(toolState.pointer)
+    ? toolState.pointer
+    : toolState.lastArrowPointer;
+  const lastShapeButton = SHAPES.find((shape) => shape.pointer === currentShapePointer);
+  const lastArrowButton = ARROWS.find((arrow) => arrow.pointer === currentArrowPointer);
+
+  const updateToolState = (nextToolState: Partial<DrawnixToolState>) => {
+    setAppState((currentAppState) => ({
+      ...currentAppState,
+      toolState: {
+        ...currentAppState.toolState,
+        ...nextToolState,
+      },
+    }));
+  };
+
+  useEffect(() => {
+    if (!container) {
+      return;
+    }
+    if (isFreehandPointer(toolState.pointer)) {
+      setFreehandOpen(true);
+      setArrowOpen(false);
+      setShapeOpen(false);
+      return;
+    }
+    setFreehandOpen(false);
+    if (!isArrowLinePointerType(toolState.pointer)) {
+      setArrowOpen(false);
+    }
+    if (!isShapeMenuPointer(toolState.pointer)) {
+      setShapeOpen(false);
+    }
+  }, [container, toolState.pointer]);
+
+  useEffect(()=>{
+    if (isFreehandPointer(toolState.pointer) && getSelectedElements(board).length) {
+      clearSelectedElement(board);
+      Transforms.setSelection(board,null);
+    }
+  },[board,toolState.pointer]);
+
+  const onPointerDown = (pointer: DrawnixPointerType) => {
+    setCreationMode(board, BoardCreationMode.dnd);
+    BoardTransforms.updatePointerType(board, pointer);
+    updateToolState({ pointer });
+  };
+
+  const onPointerUp = () => {
+    setCreationMode(board, BoardCreationMode.drawing);
+  };
+
+  const isChecked = (button: AppToolButtonProps) => {
+    return PlaitBoard.isPointer(board, button.pointer) && !arrowOpen && !shapeOpen && !freehandOpen;
+  };
+
+  const checkCurrentPointerIsFreehand = (board: PlaitBoard) => {
+    return isFreehandPointer(board.pointer);
+  };
+
+  const updateFreehandSettings = (
+    presetIndex: number,
+    nextSettings: Partial<(typeof toolState)['freehandPresets'][number]>
+  ) => {
+    setAppState((currentAppState) => ({
+      ...currentAppState,
+      toolState: {
+        ...currentAppState.toolState,
+        freehandPresets: currentAppState.toolState.freehandPresets.map((preset, index) => {
+          if (index !== presetIndex) {
+            return preset;
+          }
+          return {
+            ...preset,
+            ...nextSettings,
+          };
+        }),
+      },
+    }));
+  };
+
+  return (
+    <Island padding={1} role="toolbar" aria-label="绘图工具" className={classNames('draw-toolbar', 'App-toolbar', ATTACHED_ELEMENT_CLASS_NAME,{'simple-toolbar':simple})}>
+      {/* Apply layout immediately on resize, before matchMedia updates the active tool icons. */}
+      <style media={folded}>{'.drawnix .App-toolbar .ToolIcon.ToolIcon--foldable { display: none; }'}</style>
+      <Stack.Row gap={1}>
+        {!simple && <>
+          <LockButton title="连续绘制图形和箭头" checked={locked} onChange={() => setLocked(!locked)} />
+          <span className="App-toolbar__divider" aria-hidden />
+        </>}
+        {BUTTONS.map((button, index) => {
+          if (simple && (button.foldable || button.key==='image' || button.pointer===PlaitPointerType.hand)) return null;
+          if (tablet && !simple && (button.pointer===MindPointerType.mind || button.key==='image')) return null;
+          if (!tablet && appState.isMobile && button.pointer === PlaitPointerType.hand) {
+            return null;
+          }
+          if (button.key === PopupKey.freehand) {
+            return (
+              <Popover
+                key={index}
+                open={!tablet && (freehandOpen || checkCurrentPointerIsFreehand(board))}
+                sideOffset={12}
+                onOpenChange={(open) => {
+                  setFreehandOpen(open);
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <IconButton
+                    checked={board.pointer === FreehandShape.feltTipPen || (showEraser && board.pointer===FreehandShape.eraser)}
+                    icon={showEraser ? EraserIcon : FreedrawIcon}
+                    keyBindingLabel={showEraser ? 'E' : 'P'}
+                    title={t(showEraser ? 'toolbar.eraser' : 'toolbar.pen')}
+                    aria-label={t(showEraser ? 'toolbar.eraser' : 'toolbar.pen')}
+                    onPointerDown={() => {
+                      setFreehandOpen(!freehandOpen);
+                      onPointerDown(penPointer);
+                      updateToolState({ lastFreehandPointer: penPointer });
+                    }}
+                    onPointerUp={() => {
+                      onPointerUp();
+                    }}
+                  />
+                </PopoverTrigger>
+                <PopoverContent container={container} initialFocus={-1}>
+                  <FreehandPanel
+                    freehandPresets={toolState.freehandPresets}
+                    activePresetIndex={toolState.activeFreehandPresetIndex}
+                    onPresetSelect={(presetIndex: number) => {
+                      updateToolState({
+                        activeFreehandPresetIndex: presetIndex,
+                      });
+                    }}
+                    onStrokeColorSelect={(presetIndex: number, strokeColor?: string) => {
+                      updateFreehandSettings(presetIndex, {
+                        strokeColor,
+                      });
+                    }}
+                    onStrokeWidthSelect={(presetIndex: number, strokeWidth: number) => {
+                      updateFreehandSettings(presetIndex, {
+                        strokeWidth,
+                      });
+                    }}
+                    onPointerUp={(pointer: DrawnixPointerType) => {
+                      updateToolState({
+                        pointer,
+                        lastFreehandPointer: pointer as DrawnixFreehandPointer,
+                      });
+                    }}
+                  ></FreehandPanel>
+                </PopoverContent>
+              </Popover>
+            );
+          }
+          if (tablet && !simple && button.key === PopupKey.shape) return null;
+          if (button.key === PopupKey.shape) {
+            return (
+              <Popover
+                key={index}
+                open={shapeOpen}
+                sideOffset={12}
+                onOpenChange={(open) => {
+                  setShapeOpen(open);
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <IconButton
+                    checked={
+                      shapeOpen ||
+                      (isShapeMenuPointer(board.pointer) && (compact || !BUTTONS.some(b => b.foldable && b.pointer === board.pointer)))
+                    }
+                    icon={compact ? lastShapeButton?.icon || button.icon : ExtraToolsIcon}
+                    title={button.titleKey ? t(button.titleKey) : 'Shape'}
+                    aria-label={button.titleKey ? t(button.titleKey) : 'Shape'}
+                    onPointerDown={() => {
+                      setShapeOpen(!shapeOpen);
+                      if (isShapeMenuPointer(board.pointer)) {
+                        BoardTransforms.updatePointerType(board, board.pointer);
+                      } else {
+                        updateToolState({
+                          pointer: toolState.lastShapePointer,
+                        });
+                        setCreationMode(board, BoardCreationMode.drawing);
+                        BoardTransforms.updatePointerType(board, toolState.lastShapePointer);
+                      }
+                    }}
+                  />
+                </PopoverTrigger>
+                <PopoverContent container={container} initialFocus={-1}>
+                  <ShapePicker
+                    onPointerUp={(pointer: DrawPointerType) => {
+                      setShapeOpen(false);
+                      updateToolState({
+                        pointer,
+                        lastShapePointer: pointer,
+                      });
+                    }}
+                  ></ShapePicker>
+                </PopoverContent>
+              </Popover>
+            );
+          }
+          if (button.key === PopupKey.arrow) {
+            return (
+              <Popover
+                key={index}
+                open={arrowOpen}
+                sideOffset={12}
+                onOpenChange={(open) => {
+                  setArrowOpen(open);
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <IconButton
+                    checked={arrowOpen || isArrowLinePointer(board)}
+                    icon={currentArrowPointer === ArrowLineShape.straight ? ArrowIcon : lastArrowButton?.icon || button.icon}
+                    keyBindingLabel="A"
+                    title={button.titleKey ? t(button.titleKey) : ''}
+                    aria-label={button.titleKey ? t(button.titleKey) : ''}
+                    onPointerDown={() => {
+                      setArrowOpen(!arrowOpen);
+                      if (isArrowLinePointer(board)) {
+                        BoardTransforms.updatePointerType(board, board.pointer);
+                      } else {
+                        setCreationMode(board, BoardCreationMode.drawing);
+                        BoardTransforms.updatePointerType(board, toolState.lastArrowPointer);
+                        updateToolState({
+                          pointer: toolState.lastArrowPointer,
+                        });
+                      }
+                    }}
+                  />
+                </PopoverTrigger>
+                <PopoverContent container={container} initialFocus={-1}>
+                  <ArrowPicker
+                    onPointerUp={(pointer: DrawPointerType) => {
+                      setArrowOpen(false);
+                      updateToolState({
+                        pointer,
+                        lastArrowPointer: pointer as ArrowLineShape,
+                      });
+                    }}
+                  ></ArrowPicker>
+                </PopoverContent>
+              </Popover>
+            );
+          }
+          if (button.key === 'extra-tools') {
+            return (
+              <React.Fragment key={index}>
+                {insertNote && !simple && <IconButton icon={stickyNoteToolIcon} title="插入便签 — N"
+                  className="insert-note" aria-label="插入便签" keyBindingLabel="N" onSelect={insertNote} />}
+                {tablet && !simple && <span className="App-toolbar__divider tablet-end" aria-hidden />}
+                <ExtraToolsButton current={current} tablet={tablet} simple={simple} folded={foldedLayout} locked={locked}
+                  toggleLock={()=>setLocked(v=>!v)} onNote={insertNote}
+                  showHand={simple || (!tablet && appState.isMobile)}
+                  activate={pointer=>{
+                    setCreationMode(board,BoardCreationMode.drawing);
+                    BoardTransforms.updatePointerType(board,pointer);
+                    updateToolState({pointer,...(isFreehandPointer(pointer)?{lastFreehandPointer:pointer as DrawnixFreehandPointer}:{})});
+                  }} onMind={()=>{
+                  onPointerDown(MindPointerType.mind);
+                  onPointerUp();
+                }} onImage={()=>addImage(board)} onShape={(pointer)=>{
+                  setCreationMode(board,BoardCreationMode.drawing);
+                  BoardTransforms.updatePointerType(board,pointer);
+                  updateToolState({pointer,lastShapePointer:pointer});
+                }} />
+              </React.Fragment>
+            );
+          }
+          const title = button.titleKey ? t(button.titleKey) : button.title || '';
+          const pointer = button.pointer;
+          if (pointer === MindPointerType.mind) {
+            return (
+              <React.Fragment key={index}>
+                <span className="App-toolbar__divider" aria-hidden />
+                <ToolButton type="radio" icon={button.icon} title={title} aria-label={title}
+                  keyBindingLabel="M" checked={isChecked(button)}
+                  onPointerDown={() => onPointerDown(pointer)} onPointerUp={onPointerUp} />
+              </React.Fragment>
+            );
+          }
+          return (
+            <IconButton
+              key={index}
+              className={classNames({'ToolIcon--foldable':button.foldable,'insert-eraser':pointer===FreehandShape.eraser})}
+              icon={button.icon}
+              keyBindingLabel={button.shortcut}
+              aria-keyshortcuts={button.shortcut}
+              title={title}
+              aria-label={title}
+              checked={pointer ? !current && board.pointer === pointer : undefined}
+              onSelect={button.key === 'image' ? () => addImage(board) : undefined}
+              onPointerDown={() => {
+                if (!pointer) return;
+                if (isBasicPointer(pointer)) {
+                  BoardTransforms.updatePointerType(board, pointer);
+                  updateToolState({ pointer });
+                } else if (pointer === BasicShapes.text) {
+                  onPointerDown(pointer);
+                } else {
+                  setCreationMode(board, BoardCreationMode.drawing);
+                  BoardTransforms.updatePointerType(board, pointer);
+                  updateToolState({
+                    pointer,
+                    ...(isShapeMenuPointer(pointer) ? { lastShapePointer: pointer as DrawPointerType } : {}),
+                    ...(pointer === FreehandShape.eraser ? { lastFreehandPointer: pointer } : {}),
+                  });
+                }
+              }}
+              onPointerUp={pointer === BasicShapes.text ? onPointerUp : undefined}
+            />
+          );
+        })}
+      </Stack.Row>
+      <CanvasHints board={board}/>
+      {tablet && container && board.pointer===FreehandShape.feltTipPen && createPortal(
+        <TabletBrush board={board} presets={toolState.freehandPresets}
+          index={toolState.activeFreehandPresetIndex}
+          select={activeFreehandPresetIndex=>updateToolState({activeFreehandPresetIndex})}
+          change={patch=>updateFreehandSettings(toolState.activeFreehandPresetIndex,patch)}/>,container)}
+    </Island>
+  );
+};

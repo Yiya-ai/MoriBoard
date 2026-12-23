@@ -1,0 +1,33 @@
+.frame-title,.frame-create button,.ex-properties .frame-actions button {
+  border:0; font:13px/1.4 'Segoe UI','Microsoft YaHei',sans-serif; border-radius:7px;
+  color:#484764;background:#f4f4f9;cursor:pointer; padding:6px 8px;
+}
+.frame-title {
+  position:fixed;z-index:1;transform:translateY(-100%);white-space:nowrap;text-overflow:ellipsis;
+  overflow:hidden;text-align:left;touch-action:none;user-select:none;cursor:grab;
+  padding:4px;background:transparent;color:#717182;
+}
+.frame-title:active {cursor:grabbing}
+.frame-title:disabled{cursor:default;pointer-events:none}
+.ex-properties .frame-actions .frame-rotation{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;gap:6px}
+.ex-properties .frame-actions .frame-rotation button{display:grid;place-items:center;min-height:34px;padding:0}
+.ex-properties .frame-actions .frame-rotation label{display:flex;border:1px solid var(--edge-color);border-radius:7px;padding:0 8px 0 0;height:32px;color:var(--ink);gap:0}
+.ex-properties .frame-actions .frame-rotation input:not([type=checkbox]){border:0;text-align:right;font-variant-numeric:tabular-nums;padding:4px}
+.ex-properties .frame-actions .frame-parent{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.frame-parent select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:0;border-radius:7px;padding:7px}
+.workspace:is(.dark,.starry) .ex-properties .frame-actions button{background:var(--surface);color:var(--ink)}
+@media(pointer:coarse){.ex-properties .frame-actions .frame-rotation{grid-template-columns:40px 1fr 40px}}
+.frame-title:hover,.frame-title:focus-visible,.ex-properties .frame-actions button:hover {background:#e9e8ff;color:#4b46a2}
+.workspace:is(.dark,.starry) .frame-title {color:#b8b8ce}
+.frame-create {position:fixed;inset:0;z-index:2;touch-action:none;cursor:crosshair}
+.frame-create button {position:absolute;left:50%;top:130px;transform:translateX(-50%);background:#34334a;color:white}
+.frame-create div {position:absolute;box-sizing:border-box;border:1.5px solid #6965db;background:#6965db0c;pointer-events:none}
+.ex-properties .frame-actions {display:flex;flex-direction:column;gap:6px}
+.ex-properties .frame-actions input:not([type=checkbox]) {border:1px solid #ddddea;border-radius:7px;box-sizing:border-box;padding:6px;font:inherit;width:100%;color:inherit;background:transparent}
+.ex-properties .frame-actions label {display:flex;align-items:center;gap:5px;padding-block:4px}
+.ex-properties .frame-actions input[type=checkbox] {accent-color:#6965db}
+.ex-properties .frame-actions button:disabled {opacity:.5}
+@media (pointer:coarse) {
+  .frame-title {padding-block:8px}
+  .ex-properties .frame-actions button {min-height:40px}
+}

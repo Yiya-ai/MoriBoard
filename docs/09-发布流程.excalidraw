@@ -1,0 +1,322 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "MoriBoard",
+  "elements": [
+    {
+      "type": "frame",
+      "id": "plan",
+      "name": "01   /   新功能发布",
+      "x": 0,
+      "y": 0,
+      "width": 738,
+      "height": 380
+    },
+    {
+      "id": "idea",
+      "x": 45,
+      "y": 125,
+      "width": 140,
+      "height": 78,
+      "type": "rectangle",
+      "locked": true,
+      "frameId": "plan",
+      "backgroundColor": "#d0ebff",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "strokeColor": "#343a40",
+      "strokeWidth": 2,
+      "seed": 2362,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "idea-label",
+      "x": 45,
+      "y": 125,
+      "width": 140,
+      "height": 78,
+      "type": "text",
+      "locked": true,
+      "frameId": "plan",
+      "backgroundColor": "#d0ebff",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "strokeColor": "#343a40",
+      "strokeWidth": 2,
+      "seed": 2362,
+      "roundness": {
+        "type": 3
+      },
+      "fontSize": 19,
+      "text": "需求梳理",
+      "textAlign": "center",
+      "containerId": "idea"
+    },
+    {
+      "id": "test",
+      "x": 282,
+      "y": 92,
+      "width": 164,
+      "height": 144,
+      "type": "diamond",
+      "locked": false,
+      "frameId": "plan",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "strokeColor": "#343a40",
+      "strokeWidth": 2,
+      "seed": 12553,
+      "roundness": null
+    },
+    {
+      "id": "test-label",
+      "x": 282,
+      "y": 92,
+      "width": 164,
+      "height": 144,
+      "type": "text",
+      "locked": false,
+      "frameId": "plan",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "strokeColor": "#343a40",
+      "strokeWidth": 2,
+      "seed": 12553,
+      "roundness": null,
+      "fontSize": 19,
+      "text": "通过？",
+      "textAlign": "center",
+      "containerId": "test"
+    },
+    {
+      "id": "ship",
+      "x": 545,
+      "y": 125,
+      "width": 146,
+      "height": 78,
+      "type": "rectangle",
+      "locked": false,
+      "frameId": "plan",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "strokeColor": "#343a40",
+      "strokeWidth": 2,
+      "seed": 23862,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "ship-label",
+      "x": 545,
+      "y": 125,
+      "width": 146,
+      "height": 78,
+      "type": "text",
+      "locked": false,
+      "frameId": "plan",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "strokeColor": "#343a40",
+      "strokeWidth": 2,
+      "seed": 23862,
+      "roundness": {
+        "type": 3
+      },
+      "fontSize": 19,
+      "text": "上线发布",
+      "textAlign": "center",
+      "containerId": "ship"
+    },
+    {
+      "id": "rev",
+      "x": 294,
+      "y": 285,
+      "width": 140,
+      "height": 62,
+      "type": "rectangle",
+      "locked": false,
+      "frameId": "plan",
+      "backgroundColor": "#ffd8a8",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "strokeColor": "#343a40",
+      "strokeWidth": 2,
+      "seed": 13069,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "rev-label",
+      "x": 294,
+      "y": 285,
+      "width": 140,
+      "height": 62,
+      "type": "text",
+      "locked": false,
+      "frameId": "plan",
+      "backgroundColor": "#ffd8a8",
+      "fillStyle": "solid",
+      "roughness": 1,
+      "strokeColor": "#343a40",
+      "strokeWidth": 2,
+      "seed": 13069,
+      "roundness": {
+        "type": 3
+      },
+      "fontSize": 19,
+      "text": "修改方案",
+      "textAlign": "center",
+      "containerId": "rev"
+    },
+    {
+      "id": "line0",
+      "type": "arrow",
+      "x": 191,
+      "y": 164,
+      "frameId": "plan",
+      "width": 83,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          83,
+          0
+        ]
+      ],
+      "strokeWidth": 2,
+      "roughness": 1,
+      "seed": 132,
+      "strokeColor": "#495057",
+      "startBinding": {
+        "elementId": "idea",
+        "focus": 0,
+        "gap": 6
+      },
+      "endBinding": {
+        "elementId": "test",
+        "focus": 0,
+        "gap": 6
+      },
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "line1",
+      "type": "arrow",
+      "x": 452,
+      "y": 164,
+      "frameId": "plan",
+      "width": 84,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          84,
+          0
+        ]
+      ],
+      "strokeWidth": 2,
+      "roughness": 1,
+      "seed": 133,
+      "strokeColor": "#495057",
+      "startBinding": {
+        "elementId": "test",
+        "focus": 0,
+        "gap": 6
+      },
+      "endBinding": {
+        "elementId": "ship",
+        "focus": 0,
+        "gap": 6
+      },
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "line2",
+      "type": "arrow",
+      "x": 364,
+      "y": 241,
+      "frameId": "plan",
+      "width": 0,
+      "height": 39,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          39
+        ]
+      ],
+      "strokeWidth": 2,
+      "roughness": 1,
+      "seed": 134,
+      "strokeColor": "#495057",
+      "startBinding": {
+        "elementId": "test",
+        "focus": 0,
+        "gap": 6
+      },
+      "endBinding": {
+        "elementId": "rev",
+        "focus": 0,
+        "gap": 6
+      },
+      "endArrowhead": "arrow"
+    },
+    {
+      "type": "text",
+      "id": "s0",
+      "x": 477,
+      "y": 127,
+      "width": 180,
+      "height": 40,
+      "frameId": "plan",
+      "text": "是",
+      "fontSize": 16,
+      "strokeColor": "#686785"
+    },
+    {
+      "type": "text",
+      "id": "s1",
+      "x": 379,
+      "y": 244,
+      "width": 180,
+      "height": 40,
+      "frameId": "plan",
+      "text": "否",
+      "fontSize": 16,
+      "strokeColor": "#686785"
+    },
+    {
+      "type": "text",
+      "id": "s2",
+      "x": 44,
+      "y": 36,
+      "width": 180,
+      "height": 40,
+      "frameId": "plan",
+      "text": "产品迭代流程",
+      "fontSize": 25,
+      "strokeColor": "#4c4698"
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff"
+  },
+  "files": {}
+}

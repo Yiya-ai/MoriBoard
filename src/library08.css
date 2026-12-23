@@ -1,0 +1,40 @@
+.mori-assets .asset-transfer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.mori-assets .asset-transfer button {
+  background: #f4f4fa;
+  font-size: 13px;
+  min-height: 36px;
+  color: #42425c;
+  gap: 6px;
+}
+.mori-assets .asset-transfer button:active {
+  color: #373299;
+  background: #e0dfff;
+}
+.mori-assets .asset-filter {
+  position: relative;
+  display: block;
+  margin-bottom: 8px;
+}
+.mori-assets .asset-filter svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #74758b;
+}
+.mori-assets .asset-filter input {
+  margin: 0;
+  padding-left: 32px;
+}
+.mori-assets .asset-report {
+  margin: 8px 0;
+  color: #57528c;
+  font-size: 13px;
+}
+@media (pointer:coarse) {
+  .mori-assets .asset-transfer button { min-height: 44px }
+}

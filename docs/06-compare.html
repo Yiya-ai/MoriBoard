@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>森屿白板 · 官网界面对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5fa;color:#232332;font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1504px;margin:auto;padding:18px 24px}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:19px;letter-spacing:.04em;margin:0} small,footer{color:#66667b;font-size:13px}
+nav{gap:4px;padding:4px;border-radius:10px;background:#e8e8f2}
+button{font:inherit;cursor:pointer;border:0;background:none;color:#43435b;padding:6px 14px;border-radius:7px}
+button[aria-pressed=true]{background:white;color:#4f45c8;box-shadow:0 1px 5px #18184014}
+figure{position:relative;aspect-ratio:3/2;margin:16px 0;background:white;border-radius:10px;overflow:hidden;box-shadow:0 2px 14px #18184012;--split:50%}
+img{position:absolute;inset:0;display:block;width:100%;height:100%;user-select:none;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;left:var(--split);top:0;bottom:0;width:2px;background:#6965db;pointer-events:none}
+#divider::after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);color:white;background:#6965db;padding:4px 10px;border-radius:24px;font-size:19px;box-shadow:0 2px 9px #14143024}
+input{appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid #6965db}
+a{color:#514bc0;text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:700px){main{padding:12px}button{font-size:12px;padding:6px 8px}}
+</style>
+<main>
+<header><div><h1>选中矩形时，界面有哪些变化？</h1><small>Edge 同尺寸实测 · 1440 × 960 · 100% 缩放</small></div>
+<nav aria-label="左侧参考"><button aria-pressed="true" data-src="06-official.png">Excalidraw 官网</button><button aria-pressed="false" data-src="06-before.png">森屿 0.5</button></nav></header>
+<figure><img src="06-selection.png" alt="森屿白板 0.6"><img id="left" src="06-official.png" alt="Excalidraw 官网">
+<i id="divider"></i><input aria-label="左侧参考图显示比例" type="range" min="0" max="100" value="50"></figure>
+<footer><strong id="label">左侧 · Excalidraw 官网</strong><span>左右拖动或使用方向键，Home 和 End 显示单张全图</span><strong>右侧 · 森屿 0.6</strong></footer>
+<p>两个编辑器均从 (610, 320) 拖至 (880, 500)。留意属性面板、矩形边缘、选框和操作提示。森屿保留了思维导图、知识库和快速连线入口。</p>
+<footer><a href="https://excalidraw.com/">访问 Excalidraw 官网</a><a href="06-colors.png">调色板</a><a href="06-font.png">字体选择</a><a href="06-mind.png">思维导图</a><a href="06-branch.png">流程分支预览</a><a href="06-zoom.png">缩放菜单</a><a href="06-mobile.png">窄屏</a></footer>
+</main>
+<script>
+const slider=document.querySelector('input'),reference=document.querySelector('#left')
+slider.oninput=()=>slider.parentElement.style.setProperty('--split',slider.value+'%')
+for(const button of document.querySelectorAll('button'))button.onclick=()=>{
+  document.querySelector('button[aria-pressed=true]').setAttribute('aria-pressed','false')
+  button.setAttribute('aria-pressed','true')
+  reference.src=button.dataset.src
+  reference.alt=button.textContent
+  document.querySelector('#label').textContent='左侧 · '+reference.alt
+}
+</script>
+</html>

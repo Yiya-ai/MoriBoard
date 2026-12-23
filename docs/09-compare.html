@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>森屿白板 0.9 · 官网对照</title>
+<style>
+body{margin:0;background:#f7f7fb;color:#28273b;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+main{margin:4vw auto;padding:0 3vw;max-width:1760px}h1{font-size:26px;margin:0}
+p{color:#69677b;margin:.4em 0 1.5em}nav{display:flex;gap:12px;flex-wrap:wrap}
+div{display:flex;background:white;padding:4px;border:1px solid #e4e3ed;border-radius:11px}
+button{border:0;border-radius:8px;cursor:pointer;background:transparent;padding:8px 16px;font:inherit;color:inherit}
+button[aria-pressed=true]{color:#4c48a4;background:#e9e8fd}section{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+figure{margin:24px 0 10px}figcaption{font-weight:600;margin-bottom:.6em}img{width:100%;border-radius:10px;box-shadow:0 1px 6px #2b245414}
+a{color:#5652bb}figure a{cursor:zoom-in}@media(max-width:880px){section{display:block}}
+</style>
+<main><h1>森屿白板 0.9 · 官网对照</h1>
+<p>在同一桌面尺寸下对照工具栏、图形属性与菜单。点击截图可查看原图。</p>
+<nav><div><button data-site="excalidraw">Excalidraw</button><button data-site="drawnix">Drawnix</button></div>
+<div><button data-view="home">画布</button><button data-view="more">更多工具</button><button data-view="selection">矩形属性</button></div></nav>
+<section><figure><figcaption></figcaption><a target="_blank"><img alt="官网截图"></a></figure>
+<figure><figcaption>森屿白板 0.9</figcaption><a target="_blank"><img alt="本地版截图"></a></figure></section>
+<p>官网使用未登录会话，森屿白板使用本机空白画布。网站可能随时更新。<a href="https://drawnix.com/">Drawnix</a> · <a href="https://excalidraw.com/">Excalidraw</a></p>
+<h2>操作示例</h2>
+<section><figure><figcaption>画框与锁定</figcaption><a target="_blank" href="09-frame.png"><img src="09-frame.png" alt="画框属性与锁定"></a></figure>
+<figure><figcaption>在线素材库</figcaption><a target="_blank" href="09-library.png"><img src="09-library.png" alt="在线库"></a></figure></section>
+</main><script>
+let site='excalidraw',view='more'
+function render(){
+ for(const b of document.querySelectorAll('button')){
+ b.setAttribute('aria-pressed',String(b.dataset.site===site||b.dataset.view===view))
+ b.onclick=()=>{site=b.dataset.site||site;view=b.dataset.view||view;render()}
+ }
+ document.querySelector('figcaption').textContent=site==='excalidraw'?'Excalidraw':'Drawnix'
+ document.querySelectorAll('section:first-of-type img').forEach((img,i)=>img.parentNode.href=img.src='09-'+(i?'mori':site)+'-'+view+'.png')
+}
+render()
+</script></html>

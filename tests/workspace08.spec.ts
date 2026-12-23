@@ -1,0 +1,111 @@
+import { test,expect,type Page } from '@playwright/test'
+
+const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true}).first()
+const more=(p:Page)=>p.locator('.tablet-extra').first()
+async function blank(p:Page) {
+  await p.goto('/',{waitUntil:'networkidle'})
+  for(const name of ['切换画布','新建画布','空白画布'])await button(p,name).click()
+  await expect(p.locator('.blank')).toBeVisible()
+}
+async function drag(p:Page,x:number,y:number,w:number,h:number) {
+  await p.mouse.move(x,y)
+  await p.mouse.down()
+  await p.mouse.move(x+w,y+h,{steps:12})
+  await p.mouse.up()
+}
+
+test('精简模式保留所有入口，切换不丢失画布，图形库支持绘制和重新打开',async({page:p})=>{
+  await blank(p)
+  const bar=p.locator('.draw-toolbar')
+  await more(p).click()
+  await button(p,'精简工具栏').click()
+  await expect(bar).toHaveClass(/simple-toolbar/)
+  await expect(bar.locator('button,input')).toHaveCount(7)
+  await button(p,'直线').click()
+  await drag(p,390,180,160,90)
+  await bar.getByRole('button',{name:'形状',exact:true}).click()
+  await expect(p.locator('.symbol-grid button')).toHaveCount(41)
+  await button(p,'数据库').click()
+  await drag(p,430,320,120,105)
+  const nodes=p.locator('.element-host [plait-geometry]')
+  await expect(nodes).toHaveCount(1)
+  await expect(p.getByLabel('已保存到本机')).toHaveCount(1)
+  await p.reload({waitUntil:'networkidle'})
+  await expect(nodes).toHaveCount(1)
+  await expect(bar).toHaveClass(/simple-toolbar/)
+  await button(p,'切换画布').click()
+  await button(p,'完整工具栏').click()
+  await expect(bar).not.toHaveClass(/simple-toolbar/)
+  expect(await bar.locator('button,input').count()).toBeGreaterThan(9)
+  await expect(nodes).toHaveCount(1)
+})
+
+test('缩略图拖动定位，刷新后可关闭，激光笔不会留下对象',async({page:p})=>{
+  await p.goto('/',{waitUntil:'networkidle'})
+  const original=p.locator('.element-host > [plait-data-id]')
+  const count=await original.count()
+  const topic=p.getByText('京都四日漫游',{exact:true}).first()
+  const x=(await topic.boundingBox())!.x
+  await more(p).click()
+  await button(p,'显示缩略图').click()
+  const map=p.locator('.overview>svg')
+  await expect(map).toBeVisible()
+  const bounds=(await map.boundingBox())!
+  await drag(p,bounds.x+90,bounds.y+42,50,0)
+  await expect.poll(async()=>Math.abs((await topic.boundingBox())!.x-x)).toBeGreaterThan(100)
+  await p.reload({waitUntil:'networkidle'})
+  await expect(map).toBeVisible()
+  await button(p,'关闭缩略图').click()
+  await more(p).click()
+  await button(p,'激光笔').click()
+  const trail=p.locator('.mori-laser > svg > path')
+  await drag(p,360,220,190,150)
+  await expect(trail).toHaveAttribute('d',/^M/)
+  await expect(trail).not.toHaveAttribute('d',/^M/)
+  await p.keyboard.press('Escape')
+  await expect(trail).toHaveCount(0)
+  await expect(original).toHaveCount(count)
+  await p.keyboard.press('k')
+  await expect(trail).toHaveCount(1)
+  await button(p,'退出激光笔').click()
+  await expect(trail).toHaveCount(0)
+})
+
+test('组合和取消组合支持快捷键和撤销',async({page:p})=>{
+  await blank(p)
+  for(const x of [355,755]){
+    await p.keyboard.press('2')
+    await drag(p,x,220,150,120)
+  }
+  await expect(p.locator('.element-host [plait-geometry]')).toHaveCount(2)
+  await p.mouse.click(600,600)
+  await p.keyboard.press('Control+a')
+  await expect(button(p,'组合所选')).toBeVisible()
+  await p.keyboard.press('Control+g')
+  await expect(button(p,'取消组合')).toBeVisible()
+  await p.keyboard.press('Control+Shift+g')
+  await expect(button(p,'组合所选')).toBeVisible()
+  await p.keyboard.press('Control+z')
+  await expect(button(p,'取消组合')).toBeVisible()
+})
+
+test.describe('触屏模式',()=>{
+  test.use({hasTouch:true,isMobile:true,viewport:{width:768,height:1024}})
+  test('精简工具栏在横竖屏可从橡皮擦切回经典画笔',async({page:p})=>{
+    await blank(p)
+    await more(p).tap()
+    await button(p,'精简工具栏').tap()
+    await button(p,'橡皮擦').tap()
+    const bar=p.locator('.draw-toolbar')
+    for(const [width,height] of [[768,1024],[1024,768],[390,844],[320,700]]){
+      await p.setViewportSize({width,height})
+      await expect(bar).toBeInViewport({ratio:.999})
+    }
+    await p.setViewportSize({width:1024,height:768})
+    await bar.getByRole('button',{name:/画笔/}).tap()
+    await button(p,'画笔设置').tap()
+    await button(p,'Drawnix 经典').tap()
+    await expect(p.getByRole('slider',{name:'压感强度'})).toBeVisible()
+    await expect(p.getByRole('img',{name:'笔迹预览'})).toBeVisible()
+  })
+})

@@ -1,0 +1,6 @@
+{
+  "extends":"./tsconfig.base.json",
+  "compilerOptions":{"jsx":"react-jsx","allowSyntheticDefaultImports":true, "esModuleInterop":true,"noEmit":true,"types":["vite/client","node"]},
+  "include":["src","packages/*/src","vite.config.ts"],
+  "exclude":["**/*.spec.*","node_modules","dist"]
+}

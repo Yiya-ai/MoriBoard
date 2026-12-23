@@ -1,0 +1,83 @@
+/* Excalidraw 9743fa54 ToolIcon.scss and Toolbar.scss, MIT.
+   Keep Drawnix's responsive and touch sizing variables. */
+.workspace .drawnix .draw-toolbar.App-toolbar {
+  padding: 4px;
+  border-radius: 12px;
+  --tool-tint: #e0dfff;
+  --tool-active: #5b57d1;
+}
+.drawnix .App-toolbar.draw-toolbar > .stack > .tool-icon:is(:nth-child(3), :last-child) {
+  margin-left: 0;
+}
+.drawnix .App-toolbar.draw-toolbar > .stack > .tool-icon:before {
+  display: none;
+}
+.App-toolbar .App-toolbar__divider {
+  width: 1px;
+  height: 24px;
+  align-self: center;
+  background-color: #e7e7ee;
+  margin: 0 4px;
+}
+.drawnix .draw-toolbar.App-toolbar .ToolIcon_type_toggle {
+  appearance: none;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  border-radius: 8px;
+}
+.drawnix .App-toolbar.draw-toolbar .tool-icon .tool-icon__icon {
+  position: relative;
+  border-radius: 8px;
+  color: #1b1b1f;
+}
+.drawnix .App-toolbar .ToolIcon__icon svg {
+  width: var(--lg-icon-size);
+  height: var(--lg-icon-size);
+  color: inherit;
+}
+.drawnix .App-toolbar.draw-toolbar .ToolIcon:focus-visible,
+.drawnix .App-toolbar.draw-toolbar label:has(input:focus-visible) {
+  outline: 2px solid var(--tool-active);
+  outline-offset: 1px;
+}
+.drawnix .App-toolbar.draw-toolbar .tool-icon.ToolIcon--checked .ToolIcon__icon,
+.drawnix .App-toolbar.draw-toolbar .tool-icon input:checked + .tool-icon__icon {
+  color: var(--tool-active);
+  background-color: var(--tool-tint);
+}
+.drawnix .App-toolbar.draw-toolbar .ToolIcon:active .ToolIcon__icon {
+  box-shadow: inset 0 0 0 1px var(--tool-active);
+}
+.drawnix .App-toolbar.draw-toolbar .tool-icon .tool-icon__keybinding {
+  color: #757575;
+  font: 10px/1 'Segoe UI', sans-serif;
+  bottom: 3px;
+  right: 3px;
+}
+.drawnix .App-toolbar.draw-toolbar .ToolIcon--checked .tool-icon__keybinding {
+  color: var(--tool-active);
+}
+@media (max-width: 620px) {
+  .drawnix .App-toolbar.draw-toolbar .App-toolbar__divider {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1379px) and (pointer: fine) {
+  .workspace .drawnix .draw-toolbar.App-toolbar {
+    --lg-button-size: 36px;
+  }
+}
+@media (max-width: 620px) {
+  .workspace .drawnix .draw-toolbar.App-toolbar {
+    --lg-button-size: min(8.05vw, 35px);
+  }
+}

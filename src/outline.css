@@ -1,0 +1,73 @@
+.mori-ui .pane:has(.outline-tree) {
+  width: 360px;
+  right: var(--edge);
+}
+.outline-tree .outline-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0 8px;
+  border-bottom: var(--rim);
+}
+.outline-tree .outline-actions button {
+  padding: 7px;
+  color: #5b6077;
+}
+.outline-actions button[aria-label='降低层级'] svg,
+.outline-toggle[aria-expanded='false'] svg {
+  transform: rotate(180deg);
+}
+.outline-tree .outline-actions .outline-new {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--accent);
+  background: #f1efff;
+}
+.outline-list {
+  max-height: calc(100dvh - 260px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-top: 6px;
+}
+.outline-row {
+  display: flex;
+  align-items: center;
+  min-height: 35px;
+  border-radius: 7px;
+}
+.outline-row[data-level='1'] {
+  font-weight: 600;
+  margin-top: 5px;
+}
+.outline-row[data-current='true'] {
+  color: var(--accent);
+  background: #f1efff;
+}
+.outline-row .outline-label {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  padding: 6px 4px;
+}
+.outline-row .outline-toggle,
+.outline-row .outline-dot {
+  width: 24px;
+  flex: none;
+  text-align: center;
+  color: #73778c;
+  padding: 4px;
+}
+.outline-row input {
+  padding: 5px 4px;
+  min-width: 0;
+  margin: 0;
+  background: #fff;
+}
+@media (max-width: 380px) {
+  .outline-tree .outline-actions button {
+    padding: 5px;
+  }
+}
