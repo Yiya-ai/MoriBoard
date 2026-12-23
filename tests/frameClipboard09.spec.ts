@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { copyFrame } from './frameExport10.fixture'
 
 const button = (p:Page, name:string) => p.getByRole('button',{name,exact:true}).first()
 test.afterEach(async({page})=>{
@@ -42,7 +43,7 @@ test('复制副本保留框内成员，撤销重做使用独立归属',async({pa
 test('复制粘贴画框同步重建成员归属',async({page:p,context})=>{
   await context.grantPermissions(['clipboard-read','clipboard-write'])
   await setup(p)
-  await p.keyboard.press('Control+c')
+  await copyFrame(p)
   await p.mouse.click(850,470)
   await p.keyboard.press('Control+v')
   await verify(p,2)

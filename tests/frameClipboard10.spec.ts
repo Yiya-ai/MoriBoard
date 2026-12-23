@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { openNested, button } from './frameExport10.fixture'
+import { openNested, button, copyFrame } from './frameExport10.fixture'
 
 async function verify(p:Page,count:number){
   await expect(p.locator('.frame-title')).toHaveCount(2*count)
@@ -44,7 +44,7 @@ test('嵌套画框复制副本、撤销重做与收藏插入各自保留独立�
 test('系统剪贴板粘贴外框同时复制两级归属',async({page:p,context})=>{
   await context.grantPermissions(['clipboard-read','clipboard-write'])
   await openNested(p)
-  await p.keyboard.press('Control+c')
+  await copyFrame(p)
   await p.mouse.click(1110,460)
   await p.keyboard.press('Control+v')
   await verify(p,2)

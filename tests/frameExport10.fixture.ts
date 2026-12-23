@@ -2,6 +2,22 @@ import { expect, type Page } from '@playwright/test'
 
 export const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true}).first()
 
+// Plait writes via navigator.clipboard.write asynchronously. Wait for this
+// frame's HTML payload, not just the completion of the copy key sequence.
+export async function copyFrame(p: Page) {
+  const id = await p.locator('.element-host [data-frame-clip]').first().getAttribute('data-frame-clip')
+  expect(id).toBeTruthy()
+  await p.keyboard.press('Control+c')
+  await expect.poll(() => p.evaluate(async id => {
+    for (const item of await navigator.clipboard.read()) {
+      if (!item.types.includes('text/html')) continue
+      const html = await (await item.getType('text/html')).text()
+      if (html.includes('moriFrameId') && html.includes(id!)) return true
+    }
+    return false
+  }, id)).toBe(true)
+}
+
 export async function openNested(p:Page){
   const base={type:'geometry',shape:'rectangle',moriInk:'clean',moriCorner:'square',
     strokeColor:'#555566',strokeWidth:1,fill:'#00000000',text:{type:'paragraph',children:[{text:''}]}}
