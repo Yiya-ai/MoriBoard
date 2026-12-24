@@ -256,14 +256,23 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
           if (!tablet && appState.isMobile && button.pointer === PlaitPointerType.hand) {
             return null;
           }
-          if ((groupedSelection && button.pointer === PlaitPointerType.selection) ||
-              (tablet && button.pointer === FreehandShape.feltTipPen)) {
-            return <ToolPopover key={index} pointer={button.pointer} current={current}
-              onPreference={button.pointer === PlaitPointerType.selection ? setPreferLasso : undefined}
-              activate={pointer => {
+          if (groupedSelection && button.pointer === PlaitPointerType.selection) {
+            return <ToolPopover key={index} current={current} onPreference={setPreferLasso}
+              activate={() => {
                 setCreationMode(board, BoardCreationMode.drawing);
-                BoardTransforms.updatePointerType(board, pointer);
-                updateToolState(pointer === FreehandShape.feltTipPen ? { pointer, lastFreehandPointer: pointer } : { pointer });
+                BoardTransforms.updatePointerType(board, PlaitPointerType.selection);
+                updateToolState({ pointer: PlaitPointerType.selection });
+              }} />;
+          }
+          if (tablet && button.pointer === FreehandShape.feltTipPen) {
+            return <IconButton key={index} data-testid="toolbar-freedraw" data-tool-group="freedraw"
+              icon={FreedrawIcon} title={t('toolbar.pen')} aria-label={t('toolbar.pen')}
+              checked={!current && board.pointer === FreehandShape.feltTipPen}
+              onPointerUp={() => {
+                stopGesture(board);
+                setCreationMode(board, BoardCreationMode.drawing);
+                BoardTransforms.updatePointerType(board, FreehandShape.feltTipPen);
+                updateToolState({ pointer: FreehandShape.feltTipPen, lastFreehandPointer: FreehandShape.feltTipPen });
               }} />;
           }
           if (button.key === PopupKey.freehand) {
@@ -448,7 +457,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
               <React.Fragment key={index}>
                 {insertNote && !simple && <StickyButton insertNote={insertNote} />}
                 {tablet && !simple && <span className="App-toolbar__divider tablet-end" aria-hidden />}
-                <ExtraToolsButton current={tablet && (current === 'shape' || current === 'lasso') ? undefined : current}
+                <ExtraToolsButton current={tablet && current === 'lasso' ? undefined : current}
                   tablet={tablet} simple={simple} folded={foldedLayout} locked={locked}
                   toggleLock={()=>setLocked(v=>!v)} onNote={insertNote}
                   showHand={simple || (!tablet && appState.isMobile)}

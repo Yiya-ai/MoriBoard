@@ -3,39 +3,35 @@
 import { useEffect, useState } from 'react';
 import { PlaitBoard, PlaitPointerType } from '@plait/core';
 import { useBoard } from '@plait-board/react-board';
-import { FreehandShape } from '../../../plugins/freehand/type';
 import { Popover, PopoverContent, PopoverTrigger } from '../../popover/popover';
 import { IconButton } from './IconButton';
-import { SelectionIcon, FreedrawIcon } from './icons';
-import { LassoIcon, drawShapeToolIcon } from '../../../../../excalidraw/ui/SceneIcons';
+import { SelectionIcon } from './icons';
+import { LassoIcon } from '../../../../../excalidraw/ui/SceneIcons';
 import { startGesture, stopGesture } from '../../../../../../src/GestureTools';
 import type { useExtraTool } from '../../../../../../src/toolIndicator';
 import { useI18n } from '../../../i18n';
 
-type MainTool = PlaitPointerType.selection | FreehandShape.feltTipPen;
 type Props = {
-  pointer: MainTool;
   current: ReturnType<typeof useExtraTool>;
-  activate: (pointer: MainTool) => void;
+  activate: () => void;
   onPreference?: (alternate: boolean) => void;
 };
 
-export function ToolPopover({ pointer, current, activate, onPreference }: Props) {
+export function ToolPopover({ current, activate, onPreference }: Props) {
   const board = useBoard();
   const { t } = useI18n();
-  const selection = pointer === PlaitPointerType.selection;
-  const gesture = selection ? 'lasso' : 'shape';
-  const group = selection ? 'selection' : 'freedraw';
+  const gesture = 'lasso';
+  const group = 'selection';
   const [open, setOpen] = useState(false);
   const [preferredGesture, setPreferredGesture] = useState(false);
-  const active = current === gesture || (!current && board.pointer === pointer);
+  const active = current === gesture || (!current && board.pointer === PlaitPointerType.selection);
   const secondary = active ? current === gesture : preferredGesture;
 
   // Keep the grouped buttons in sync with shortcuts and the More menu.
   useEffect(() => {
     if (current && current !== gesture) setOpen(false);
-    if (active && (current === gesture || !selection)) setPreferredGesture(current === gesture);
-  }, [active, current, gesture, selection]);
+    if (active && current === gesture) setPreferredGesture(true);
+  }, [active, current]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,8 +52,8 @@ export function ToolPopover({ pointer, current, activate, onPreference }: Props)
   }, [group, open]);
 
   const options = [
-    { icon: selection ? SelectionIcon : FreedrawIcon, title: t(selection ? 'toolbar.selection' : 'toolbar.pen') },
-    { icon: selection ? LassoIcon : drawShapeToolIcon, title: selection ? '套索选择' : '手绘转形状' },
+    { icon: SelectionIcon, title: t('toolbar.selection') },
+    { icon: LassoIcon, title: '套索选择' },
   ];
   const shown = options[secondary ? 1 : 0];
 
@@ -70,7 +66,7 @@ export function ToolPopover({ pointer, current, activate, onPreference }: Props)
     if (alternate) startGesture(board, gesture);
     else {
       stopGesture(board);
-      activate(pointer);
+      activate();
     }
   }
 
@@ -80,7 +76,7 @@ export function ToolPopover({ pointer, current, activate, onPreference }: Props)
         <IconButton
           data-testid={'toolbar-' + group}
           data-tool-group={group}
-          className={selection && !secondary ? 'selection-pointer' : undefined}
+          className={!secondary ? 'selection-pointer' : undefined}
           icon={shown.icon}
           title={shown.title}
           aria-label={shown.title}
@@ -98,12 +94,12 @@ export function ToolPopover({ pointer, current, activate, onPreference }: Props)
         role="group"
         className="tool-popover-content plait-board-attached"
         data-tool-group={group}
-        aria-label={selection ? '选择工具' : '手绘工具'}
+        aria-label="选择工具"
       >
         {options.map(({ icon, title }, index) => (
           <IconButton
             key={index}
-            className={selection && !index ? 'selection-pointer' : undefined}
+            className={!index ? 'selection-pointer' : undefined}
             icon={icon}
             title={title}
             aria-label={title}

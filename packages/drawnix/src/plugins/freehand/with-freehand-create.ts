@@ -11,6 +11,7 @@ import { createFreehandElement, getFreehandDrawOptions, getFreehandPointers } fr
 import { Freehand, FreehandShape } from './type';
 import { FreehandGenerator } from './freehand.generator';
 import { FreehandSmoother } from './smoother';
+import { previewLead, quickWriting } from './handwriting';
 import { readDynamics } from './dynamics';
 import { isNib, readNib } from './nibs';
 import { isTwoFingerMode } from '@plait-board/react-board';
@@ -32,11 +33,24 @@ export const withFreehandCreate = (board: PlaitBoard) => {
   let leftStart = false;
   let straight = false;
   let frame: number | undefined;
+  let previous: PointerEvent | null = null;
+  let earlier: PointerEvent | null = null;
+  let lead: Point | undefined;
 
   function preview() {
     frame = undefined;
     if (stroke && PlaitBoard.getHost(board)?.isConnected) {
-      generator.preview(stroke);
+      if (!lead) return generator.preview(stroke);
+      // Draw a temporary endpoint only. The saved model, selection bounds,
+      // pressure array and undo stack never see predicted coordinates.
+      const points = stroke.points.slice();
+      const [x,y] = points[points.length-1];
+      const zoom = board.viewport.zoom;
+      points[points.length-1] = [x+lead[0]/zoom,y+lead[1]/zoom];
+      lead = undefined;
+      generator.preview({...stroke,points});
+      // Retract on the next frame if the pen has stopped moving.
+      frame = requestAnimationFrame(preview);
     }
   }
 
@@ -47,6 +61,8 @@ export const withFreehandCreate = (board: PlaitBoard) => {
     if (origin.pointerType === 'pen' && (event.timeStamp < origin.timeStamp ||
         (event.type === 'pointermove' && !event.buttons && !event.pressure))) return;
     if (lastContact?.clientX === event.clientX && lastContact.clientY === event.clientY) return;
+    earlier = previous;
+    previous = lastContact;
     lastContact = event;
     const screen: Point = [event.clientX, event.clientY];
     const filtered = stroke.moriBrush === 'classic' && event.type !== 'pointerup'
@@ -87,6 +103,13 @@ export const withFreehandCreate = (board: PlaitBoard) => {
       for (const child of children) sample(child, offset);
     }
     if (event.type === 'pointermove' || stroke?.moriBrush === 'classic') sample(event, offset);
+    lead = undefined;
+    if (stroke?.moriInkVersion === 2 && earlier && previous && lastContact &&
+        event.type === 'pointermove' && (event.buttons || event.pressure) && !straight) {
+      let prediction: PointerEvent | undefined;
+      try { prediction = event.getPredictedEvents?.()[0]; } catch { /* Use the last real samples. */ }
+      lead = previewLead(earlier,previous,lastContact,prediction);
+    }
   }
 
   function complete(release?: PointerEvent) {
@@ -119,7 +142,8 @@ export const withFreehandCreate = (board: PlaitBoard) => {
       }
       Transforms.insertNode(board, stroke, [board.children.length]);
     }
-    lastContact = origin = stroke = null;
+    lead = undefined;
+    earlier = previous = lastContact = origin = stroke = null;
     leftStart = false;
     smoother = undefined;
   }
@@ -156,7 +180,7 @@ export const withFreehandCreate = (board: PlaitBoard) => {
       const options = getFreehandDrawOptions(board, precise && !classic && !settings, settings?.presets);
       stroke = createFreehandElement(FreehandShape.feltTipPen, [position(event.clientX,event.clientY)], options);
       stroke.moriDynamics = settings?.dynamics ?? readDynamics(classic, precise);
-      if (event.pointerType === 'pen') stroke.moriInkVersion = 1;
+      if (event.pointerType === 'pen') stroke.moriInkVersion = quickWriting(engine) ? 2 : 1;
       if (settings) {
         stroke.moriNib = settings.nib;
         if (settings.pattern !== 'solid') stroke.moriPattern = settings.pattern;

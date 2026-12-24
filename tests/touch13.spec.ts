@@ -40,11 +40,11 @@ async function pinch(c:CDPSession) {
   await touch(c,'touchEnd',[])
 }
 async function open(p:Page,tool:'shape'|'lasso'|'bucket'|'frame') {
-  if(tool==='frame'||tool==='bucket') {
+  if(tool!=='lasso') {
     await p.locator('.draw-toolbar .tablet-extra').first().tap()
-    await button(p,tool==='bucket'?'油漆桶填充':'容器画框').tap()
+    await button(p,tool==='shape'?'手绘转形状':tool==='bucket'?'油漆桶填充':'容器画框').tap()
   }else{
-    await p.getByTestId(tool==='lasso'?'toolbar-selection':'toolbar-freedraw').first().tap()
+    await p.getByTestId('toolbar-selection').first().tap()
     await p.locator('.tool-popover-content button').last().tap()
   }
   if(tool==='frame')await expect(p.locator('.frame-create')).toBeVisible()

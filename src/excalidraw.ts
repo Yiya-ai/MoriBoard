@@ -198,7 +198,7 @@ export function fromExcalidraw(data: unknown): ImportResult {
           ...(!classic && isNib(extra.nib) ? { moriNib: extra.nib } : {}),
           ...(extra.nib === 'ballpoint' && (extra.pattern === 'dotted' || extra.pattern === 'dashed')
             ? { moriPattern: extra.pattern } : {}),
-          ...(extra.version === 1 ? { moriInkVersion: 1 } : {}),
+          ...(extra.version === 1 || extra.version === 2 ? { moriInkVersion: extra.version } : {}),
           ...(constant ? { moriPressure: 'constant' } : {}),
           ...(raw.strokeOptions || extra.engine ? { moriDynamics: dynamics } : {}),
           // Applying a constant style should not destroy a stylus trajectory.

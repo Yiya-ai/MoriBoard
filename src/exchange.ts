@@ -126,12 +126,12 @@ export async function toExcalidraw(board: PlaitBoard) {
       // additional settings as typed extension data for MoriBoard round trips.
       const tuned = dynamics.thinning !== original.thinning || dynamics.smoothing !== original.smoothing
       const nib = isNib(e.moriNib) ? e.moriNib : undefined
-      if (classic || nib || (!constant && tuned)) simplified++
-      if (classic || nib || tuned || e.moriInkVersion === 1) {
+      if (classic || nib || e.moriInkVersion === 2 || (!constant && tuned)) simplified++
+      if (classic || nib || tuned || e.moriInkVersion === 1 || e.moriInkVersion === 2) {
         line.customData = { moriBrush: {
           engine: classic ? 'classic' : 'excalidraw',
           ...(nib ? { nib, pattern: e.moriPattern } : {}),
-          ...(e.moriInkVersion === 1 ? { version: 1 } : {}),
+          ...(e.moriInkVersion === 1 || e.moriInkVersion === 2 ? { version: e.moriInkVersion } : {}),
           thinning: dynamics.thinning, smoothing: dynamics.smoothing,
         } }
       }

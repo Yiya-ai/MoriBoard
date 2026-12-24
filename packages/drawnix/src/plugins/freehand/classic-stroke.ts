@@ -46,7 +46,7 @@ export function drawClassic(board: PlaitBoard, element: Freehand): SVGGElement {
   const fill = getFillByElement(board, element);
   const [start, end] = element.points;
   const { smoothing, thinning } = normalizeDynamics(true, element.moriDynamics);
-  const points = smoothing ? gaussianSmooth(element.points, smoothing * 2, smoothing > 0.75 ? 5 : 3) : element.points;
+  const points = smoothing && element.moriInkVersion !== 2 ? gaussianSmooth(element.points, smoothing * 2, smoothing > 0.75 ? 5 : 3) : element.points;
   if (!element.pressures && (!end || (element.points.length === 2 &&
       Math.hypot(end[0] - start[0], end[1] - start[1]) < 0.001))) {
     // Rough curves need distinct vertices. Use the same round nib for taps.

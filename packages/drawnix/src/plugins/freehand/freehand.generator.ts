@@ -7,11 +7,19 @@ import { getFreeDrawSvgPath } from './excalidraw-stroke';
 import { drawClassic } from './classic-stroke';
 import { normalizeDynamics } from './dynamics';
 import { isNib, smoothPressure } from './nibs';
+import { steadyPoints, writingPressure } from './handwriting';
 import { drawNib } from './nib-stroke';
 
 export class FreehandGenerator extends Generator<Freehand> {
+  private live = false;
+
   preview(element: Freehand) {
-    this.processDrawing(element, PlaitBoard.getElementTopHost(this.board));
+    this.live = true;
+    try {
+      this.processDrawing(element, PlaitBoard.getElementTopHost(this.board));
+    } finally {
+      this.live = false;
+    }
     // Persisted elements receive opacity on the Plait parent in refreshInk.
     if (this.g && typeof element.opacity === 'number') this.g.setAttribute('opacity', String(element.opacity));
   }
@@ -54,7 +62,17 @@ export class FreehandGenerator extends Generator<Freehand> {
       group.appendChild(path);
       return group;
     }
-    if (element.moriInkVersion === 1 && element.pressures?.length === element.points.length) {
+    if (element.moriInkVersion === 2) {
+      const { smoothing } = normalizeDynamics(element.moriBrush === 'classic', element.moriDynamics);
+      const { points, pressures } = element;
+      element = {
+        ...element,
+        points: steadyPoints(points,smoothing),
+        pressures: pressures?.length === points.length && element.moriPressure !== 'constant'
+          ? writingPressure(points,pressures,smoothing,getStrokeWidthByElement(element),!this.live)
+          : pressures,
+      };
+    } else if (element.moriInkVersion === 1 && element.pressures?.length === element.points.length) {
       const { smoothing } = normalizeDynamics(element.moriBrush === 'classic', element.moriDynamics);
       element = { ...element, pressures: smoothPressure(element.pressures, smoothing) };
     }

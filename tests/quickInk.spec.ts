@@ -37,13 +37,14 @@ test('退出快捷栏设置后 V 立即切回选择工具',async({page:p})=>{
   await expect(bar(p)).toHaveCount(0)
 })
 
-test('平板快捷栏从二级菜单直接选笔、换色和粗细，实际笔迹使用对应参数',async({page:p})=>{
+test('平板快捷栏直接选笔、换色和粗细，实际笔迹使用对应参数',async({page:p})=>{
   await p.getByTestId('toolbar-freedraw').first().tap()
   const strip=bar(p)
   const popup=p.locator('.tool-popover-content')
-  await expect(popup).toBeVisible()
-  const a=(await popup.boundingBox())!
-  expect((await strip.boundingBox())!.y).toBeGreaterThan(a.y+a.height)
+  await expect(popup).toHaveCount(0)
+  await expect(strip).toBeVisible()
+  await p.getByTestId('toolbar-freedraw').first().tap()
+  await expect(popup).toHaveCount(0)
   await button(p,'快捷笔型 钢笔').tap()
   await expect(popup).toBeHidden()
   await expect(button(p,'快捷笔型 钢笔')).toHaveAttribute('aria-pressed','true')

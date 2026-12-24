@@ -6,6 +6,7 @@ import { FreehandShape, type Freehand } from '../packages/drawnix/src/plugins/fr
 import { defaults, readDynamics, saveDynamics, type BrushDynamics } from '../packages/drawnix/src/plugins/freehand/dynamics'
 import { DEFAULT_FREEHAND_PRESETS, type FreehandDrawOptions } from '../packages/drawnix/src/plugins/freehand/presets'
 import { isNib, nibDefaults, nibLabel, nibs, readNib, type Nib, type NibSettings } from '../packages/drawnix/src/plugins/freehand/nibs'
+import { quickWriting, writingKey } from '../packages/drawnix/src/plugins/freehand/handwriting'
 import { hasTouchInput } from '../packages/react-board/src/touch'
 import './brush.css'
 
@@ -67,7 +68,8 @@ function Slider({label, value, min=0, max=100, step=1, change}:{
   </label>
 }
 
-function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink}:{
+function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink,quick}:{
+  quick: boolean
   ink?: NibSettings
   board: PlaitBoard; preset: FreehandDrawOptions; classic: boolean; variable: boolean
   fill: string; dynamics: BrushDynamics; opacity: number
@@ -88,14 +90,14 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink}:{
       id:'brush-sample', type:'freehand', shape:FreehandShape.feltTipPen,
       points, pressures: variable ? pressures : undefined, ...preset, fill,
       moriBrush: classic ? 'classic' : undefined, moriPressure: variable ? undefined : 'constant',
-      moriDynamics: dynamics, moriInkVersion:1, moriNib:ink?.nib,
+      moriDynamics: dynamics, moriInkVersion:quick ? 2 : 1, moriNib:ink?.nib,
       moriPattern:ink?.pattern==='solid' ? undefined : ink?.pattern,
     }
     const g = new FreehandGenerator(board).draw(example)
     // The sample is decorative and must never be counted as a canvas element.
     g.querySelectorAll('[data-pen-stroke]').forEach(path=>path.removeAttribute('data-pen-stroke'))
     ref.current?.replaceChildren(g)
-  },[board,classic,dynamics,preset,variable,fill,ink])
+  },[board,classic,dynamics,preset,variable,fill,ink,quick])
   return <svg ref={ref} aria-label="笔迹预览" role="img" viewBox="0 0 214 60" style={{opacity:opacity/100}}/>
 }
 
@@ -111,6 +113,13 @@ export const nibIcons: Record<Nib,string> = {
 export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
   const [open,setOpen] = useState(false)
   const {classic,ink} = mode
+  const engine = ink?.nib ?? (classic ? 'classic' : 'excalidraw')
+  const [preferences,setPreferences] = useState<Record<string,boolean>>({})
+  const quick = preferences[engine] ?? quickWriting(engine)
+  function setQuick(enabled:boolean) {
+    localStorage.setItem(writingKey(engine),enabled?'on':'off')
+    setPreferences(current=>({...current,[engine]:enabled}))
+  }
   const [original,setDynamics] = useState(()=>readDynamics(classic,tablet))
   const [alphaValue,setOpacity] = useState(()=>Number(localStorage.getItem('mori-brush-opacity')??100))
   const dynamics = ink?.dynamics ?? original
@@ -130,6 +139,7 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
     localStorage.setItem('mori-brush-opacity',String(value))
   }
   function reset() {
+    setQuick(true)
     if (ink) return mode.update(nibDefaults(ink.nib))
     adjust(defaults(classic,tablet))
     if (index === 0) localStorage.removeItem('mori-explicit-fine-width')
@@ -170,8 +180,12 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
       {ink?.nib==='highlighter' && <button type="button" aria-label="直线标记" className="straight-highlight" aria-pressed={ink.straight}
         onClick={()=>mode.update({straight:!ink.straight})}>直线标记<span>{ink.straight?'开':'关'}</span></button>}
       <div className="brush-preview">
-        <Preview board={board} classic={classic} dynamics={dynamics} opacity={opacity} variable={variable} fill={fill} preset={preset} ink={ink}/>
+        <Preview quick={quick && (tablet || hasTouchInput())} board={board} classic={classic} dynamics={dynamics} opacity={opacity} variable={variable} fill={fill} preset={preset} ink={ink}/>
       </div>
+      <button className="straight-highlight" type="button" aria-label="中文快写" aria-pressed={quick}
+        title="触控笔书写时稳定笔迹并优化起收笔，关闭可恢复原笔触" onClick={()=>setQuick(!quick)}>
+        中文快写<span>{quick?'开':'关'}</span>
+      </button>
       <div className="brush-switches">
         <button type="button" aria-pressed={variable} aria-label="笔触压感" onClick={()=>mode.pressure(!variable)}>
           {variable?'压感开启':ink && ink.pattern!=='solid'?'切为压感实线':'等宽线条'}

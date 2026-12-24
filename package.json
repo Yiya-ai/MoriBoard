@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "repository": "github:Yiya-ai/MoriBoard",
-  "version": "0.13.2",
+  "version": "0.13.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
