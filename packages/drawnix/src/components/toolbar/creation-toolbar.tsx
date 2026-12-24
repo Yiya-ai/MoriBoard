@@ -83,7 +83,7 @@ export const BUTTONS: AppToolButtonProps[] = [
   { icon: FreedrawIcon, pointer: FreehandShape.feltTipPen, titleKey: 'toolbar.pen', key: PopupKey.freehand },
   { icon: TextIcon, pointer: BasicShapes.text, titleKey: 'toolbar.text', shortcut: 'T' },
   { icon: ImageIcon, titleKey: 'toolbar.image', key: 'image', shortcut: '9' },
-  { icon: EraserIcon, pointer: FreehandShape.eraser, titleKey: 'toolbar.eraser', shortcut: 'E', foldable: true },
+  { icon: EraserIcon, pointer: FreehandShape.eraser, titleKey: 'toolbar.eraser', shortcut: 'E' },
   { icon: MindIcon, pointer: MindPointerType.mind, titleKey: 'toolbar.mind', shortcut: 'M' },
   { icon: ShapeIcon, titleKey: 'toolbar.shape', key: PopupKey.shape },
   { icon: ExtraToolsIcon, titleKey: 'toolbar.extraTools', key: 'extra-tools' },
@@ -154,8 +154,6 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
     </>
   );
   const [shapeOpen, setShapeOpen] = useState(false);
-  const showEraser = !tablet && !simple && compact && toolState.lastFreehandPointer === FreehandShape.eraser;
-  const penPointer = showEraser ? FreehandShape.eraser : FreehandShape.feltTipPen;
   const currentShapePointer = isShapeMenuPointer(toolState.pointer)
     ? toolState.pointer
     : toolState.lastShapePointer;
@@ -216,8 +214,11 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
     return PlaitBoard.isPointer(board, button.pointer) && !arrowOpen && !shapeOpen && !freehandOpen;
   };
 
-  const checkCurrentPointerIsFreehand = (board: PlaitBoard) => {
-    return isFreehandPointer(board.pointer);
+  const chooseInkTool = (pointer: FreehandShape.eraser | FreehandShape.feltTipPen) => {
+    stopGesture(board);
+    setCreationMode(board, BoardCreationMode.drawing);
+    BoardTransforms.updatePointerType(board, pointer);
+    updateToolState({ pointer, lastFreehandPointer: pointer });
   };
 
   const updateFreehandSettings = (
@@ -268,18 +269,13 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
             return <IconButton key={index} data-testid="toolbar-freedraw" data-tool-group="freedraw"
               icon={FreedrawIcon} title={t('toolbar.pen')} aria-label={t('toolbar.pen')}
               checked={!current && board.pointer === FreehandShape.feltTipPen}
-              onPointerUp={() => {
-                stopGesture(board);
-                setCreationMode(board, BoardCreationMode.drawing);
-                BoardTransforms.updatePointerType(board, FreehandShape.feltTipPen);
-                updateToolState({ pointer: FreehandShape.feltTipPen, lastFreehandPointer: FreehandShape.feltTipPen });
-              }} />;
+              onPointerUp={() => chooseInkTool(FreehandShape.feltTipPen)} />;
           }
           if (button.key === PopupKey.freehand) {
             return (
               <Popover
                 key={index}
-                open={!laser && !tablet && (freehandOpen || checkCurrentPointerIsFreehand(board))}
+                open={!laser && !tablet && (freehandOpen || isFreehandPointer(board.pointer))}
                 sideOffset={12}
                 onOpenChange={(open) => {
                   setFreehandOpen(open);
@@ -287,15 +283,16 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
               >
                 <PopoverTrigger asChild>
                   <IconButton
-                    checked={board.pointer === FreehandShape.feltTipPen || (showEraser && board.pointer===FreehandShape.eraser)}
-                    icon={showEraser ? EraserIcon : FreedrawIcon}
-                    keyBindingLabel={showEraser ? 'E' : 'P'}
-                    title={t(showEraser ? 'toolbar.eraser' : 'toolbar.pen')}
-                    aria-label={t(showEraser ? 'toolbar.eraser' : 'toolbar.pen')}
+                    data-testid="toolbar-freedraw"
+                    checked={board.pointer === FreehandShape.feltTipPen}
+                    icon={FreedrawIcon}
+                    keyBindingLabel="P"
+                    title={t('toolbar.pen')}
+                    aria-label={t('toolbar.pen')}
                     onPointerDown={() => {
                       setFreehandOpen(!freehandOpen);
-                      onPointerDown(penPointer);
-                      updateToolState({ lastFreehandPointer: penPointer });
+                      onPointerDown(FreehandShape.feltTipPen);
+                      updateToolState({ lastFreehandPointer: FreehandShape.feltTipPen });
                     }}
                     onPointerUp={() => {
                       onPointerUp();
@@ -479,6 +476,12 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
           }
           const title = button.titleKey ? t(button.titleKey) : button.title || '';
           const pointer = button.pointer;
+          if (pointer === FreehandShape.eraser) {
+            return <IconButton key={index} data-testid="toolbar-eraser" className="insert-eraser"
+              icon={button.icon} keyBindingLabel="E" aria-keyshortcuts="E 0"
+              title={title} aria-label={title} checked={!current && board.pointer===pointer}
+              onPointerDown={()=>chooseInkTool(pointer)}/>;
+          }
           if (pointer === PlaitPointerType.selection) {
             // Excalidraw Tools.tsx SelectionToolButton: only a second physical
             // press toggles lasso. Enter, Space and assistive clicks select.
@@ -511,7 +514,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
           return (
             <IconButton
               key={index}
-              className={classNames({'ToolIcon--foldable':button.foldable,'insert-eraser':pointer===FreehandShape.eraser})}
+              className={classNames({'ToolIcon--foldable':button.foldable})}
               icon={button.icon}
               keyBindingLabel={button.shortcut}
               aria-keyshortcuts={button.shortcut}
@@ -532,7 +535,6 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
                   updateToolState({
                     pointer,
                     ...(isShapeMenuPointer(pointer) ? { lastShapePointer: pointer as DrawPointerType } : {}),
-                    ...(pointer === FreehandShape.eraser ? { lastFreehandPointer: pointer } : {}),
                   });
                 }
               }}
@@ -542,8 +544,10 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
         })}
       </Stack.Row>
       <CanvasHints board={board}/>
-      {tablet && container && board.pointer===FreehandShape.feltTipPen && createPortal(
+      {tablet && container && isFreehandPointer(board.pointer) && createPortal(
         <TabletBrush board={board} presets={toolState.freehandPresets}
+          erasing={board.pointer===FreehandShape.eraser}
+          chooseTool={erase=>chooseInkTool(erase ? FreehandShape.eraser : FreehandShape.feltTipPen)}
           index={toolState.activeFreehandPresetIndex}
           select={activeFreehandPresetIndex=>updateToolState({activeFreehandPresetIndex})}
           change={patch=>updateFreehandSettings(toolState.activeFreehandPresetIndex,patch)}/>,container)}

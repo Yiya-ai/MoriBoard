@@ -1,3 +1,4 @@
+import {accountId} from './profile'
 import {useRef,useState} from 'react'
 import {download} from './storage'
 import {disconnect,saveFavorites,syncCode,synchronize,useFavorites,usePenSync} from './favoriteSync'
@@ -95,11 +96,11 @@ export function PenFavorites({style,apply}:{style:PenStyle; apply:(p:Favorite)=>
           setError('');setNotice('已导出 '+items.length+' 支常用笔，不含同步码')
         }catch(e){setError((e as Error).message)}
       }}>导出</button>
-      <button type="button" aria-label="云同步" aria-expanded={syncOpen} onClick={()=>setSyncOpen(!syncOpen)}>
+      <button type="button" aria-label="云同步" aria-expanded={syncOpen} onClick={()=>accountId?window.dispatchEvent(new Event('mori-account-open')):setSyncOpen(!syncOpen)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
           <path d="M6 18a5 5 0 0 1-1-9.9 7 7 0 0 1 13.5 1A4.5 4.5 0 0 1 18 18M12 21V11m-4 4 4-4 4 4"/>
         </svg>
-        {cloud.connected?(cloud.busy?'同步中':cloud.message==='已同步'?'已同步':'同步状态'):'云同步'}
+        {accountId?'账号同步':cloud.connected?(cloud.busy?'同步中':cloud.message==='已同步'?'已同步':'同步状态'):'云同步'}
       </button>
     </div>
     {syncOpen && <PenCloud/>}

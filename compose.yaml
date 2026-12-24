@@ -5,6 +5,7 @@ services:
     ports:
       - "127.0.0.1:${YIYA_PORT:-7281}:7281"
     environment:
+      MORI_ACCOUNTS: "${MORI_ACCOUNTS:-off}"
       MORI_PENS: "${MORI_PENS:-off}"
       MORI_ROOMS: "${MORI_ROOMS:-off}"
     volumes:

@@ -1,0 +1,28 @@
+.mori-ui .pane.account {left:var(--edge);width:320px}
+.mori-ui .account-entry {width:100%;margin:0 0 8px;padding:8px;color:inherit;min-height:42px}
+.account-entry svg,.cloud-user svg {flex:none;color:var(--primary,#675edb)}
+.account-entry span,.account-entry small,.cloud-user b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-entry span {flex:1;text-align:left}
+.account-entry small {max-width:50%;opacity:.72}
+.account-pane,.account-pane form {display:grid;gap:12px;min-width:0}
+.account-pane {padding:6px 7px 8px}
+.account-pane :is(label,small,p) {font-size:13px;line-height:1.55}
+.mori-ui .account-pane small,.mori-ui .account-pane p {opacity:.87;margin:0;white-space:normal;line-height:1.55;overflow-wrap:anywhere}
+.mori-ui .account-pane .account-copy {display:flex;white-space:normal;align-items:flex-start}
+.mori-ui .account-pane .account-copy input[type=checkbox] {margin-top:2px}
+.mori-ui .account-entry small {flex-shrink:1}
+.account-pane [role=alert] {color:#cf4646;opacity:1}
+.account-pane button {min-height:40px}
+.account-tabs,.cloud-user,.account-copy,.account-count {display:flex;align-items:center;gap:8px}
+.account-tabs,.cloud-user,.account-count {background:var(--surface,#f5f5fa);border-radius:10px;padding:4px}
+.account-tabs button,.account-count span {flex:1}
+.account-tabs button[aria-pressed=true] {background:var(--active,#e7e6ff);color:var(--primary,#5753bd)}
+.account-count {font-size:13px;text-align:center;padding:10px}
+.cloud-user {padding:10px;gap:12px}
+.cloud-user div {display:grid;gap:4px;min-width:0}
+.mori-ui .account-copy input[type=checkbox] {flex:0 0 17px;box-sizing:border-box;padding:0;accent-color:var(--primary,#675edb);width:17px;height:17px;margin:0}
+.mori-ui .account-pane input:not([type=checkbox]){
+  display:block;box-sizing:border-box;width:100%;color:inherit;font-size:16px;margin-top:5px;
+  padding:10px 12px;background:transparent;border:1px solid var(--edge-color,#dddde7);border-radius:9px
+}
+.mori-ui .account-pane input:focus {outline:2px solid var(--primary,#675edb);outline-offset:1px}

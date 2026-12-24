@@ -1,3 +1,4 @@
+import {dbName} from './profile'
 import localforage from 'localforage'
 import { useEffect, useState } from 'react'
 import { type Paper, type Note, uid } from './scene'
@@ -5,7 +6,7 @@ import { Icon } from './icons'
 import { savePapers } from './originals'
 
 type Revision = { key: string; time: number; reason: string; entity: Paper | Note; deleted: boolean }
-const log = localforage.createInstance({ name: 'MoriBoardHistory', storeName: 'revisions' })
+const log = localforage.createInstance({ name: dbName()+'History', storeName: 'revisions' })
 let pending = Promise.resolve()
 export function record(entity: Paper | Note, reason: string, deleted = false) {
   const rev: Revision = { key: uid(), time: Date.now(), entity: structuredClone(entity), reason, deleted }

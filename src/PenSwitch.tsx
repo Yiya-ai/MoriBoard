@@ -1,14 +1,15 @@
+import { preferences } from './profile.ts'
 // PenModeIcon and first-contact behavior adapted from Excalidraw 9743fa54 (MIT).
 import { useEffect, useState } from 'react'
 import { hasTouchInput } from '../packages/react-board/src/touch'
 
 export function PenSwitch() {
-  const [active, setActive] = useState(() => localStorage.getItem('mori-pen-only') === '1')
+  const [active, setActive] = useState(() => preferences.getItem('mori-pen-only') === '1')
   const [touched, setTouched] = useState(false)
   useEffect(()=>{
     if(!hasTouchInput())return
     function sync() {
-      setActive(localStorage.getItem('mori-pen-only') === '1')
+      setActive(preferences.getItem('mori-pen-only') === '1')
       setTouched(true)
     }
     window.addEventListener('mori-input-change',sync)
@@ -23,7 +24,7 @@ export function PenSwitch() {
       data-tip="仅用笔绘制"
       aria-pressed={active}
       onClick={() => {
-        localStorage.setItem('mori-pen-only', active ? '0' : '1')
+        preferences.setItem('mori-pen-only', active ? '0' : '1')
         window.dispatchEvent(new Event('mori-input-change'))
       }}
     >

@@ -9,9 +9,8 @@ import { ToolbarMode, WorkspaceTools } from '../../../../../../src/ToolbarMode';
 import { Icon } from '../../../../../../src/icons';
 import { VectorLinePointerType, VectorLineShape } from '@plait/draw';
 import { drawingLineShape } from '../../../../../../src/drawingDefaults';
-import { FreehandShape } from '../../../plugins/freehand/type';
 import type { DrawnixPointerType } from '../../../hooks/use-drawnix';
-import { handIcon, LineIcon, EraserIcon, stickyNoteToolIcon, LockedIcon, UnlockedIcon } from '../draw-toolbar/icons';
+import { handIcon, LineIcon, stickyNoteToolIcon, LockedIcon, UnlockedIcon } from '../draw-toolbar/icons';
 import { IconButton } from '../draw-toolbar/IconButton';
 import { DotsIcon } from '../draw-toolbar/icons';
 import Menu from '../../menu/menu';
@@ -50,7 +49,7 @@ export const ExtraToolsButton = ({current,tablet,simple,folded,showHand,locked,t
         <IconButton
           className="tablet-extra"
           checked={appMenuOpen||!!current||tools?.laser||((simple || folded) && board.pointer===VectorLinePointerType.vectorLine) ||
-            (simple && (board.pointer===FreehandShape.eraser || board.pointer===PlaitPointerType.hand))}
+            (simple && board.pointer===PlaitPointerType.hand)}
           icon={current?{frame:frameToolIcon,lasso:LassoIcon,shape:drawShapeToolIcon,bucket:bucketFillIcon}[current]:DotsIcon}
           title={t('toolbar.extraTools')}
           aria-label={t('toolbar.extraTools')}
@@ -72,8 +71,6 @@ export const ExtraToolsButton = ({current,tablet,simple,folded,showHand,locked,t
               <IconButton title="直线" aria-label="直线" icon={LineIcon}
                 checked={board.pointer===VectorLinePointerType.vectorLine && drawingLineShape(board)===VectorLineShape.straight}
                 onSelect={()=>{activate(VectorLinePointerType.vectorLine);setAppMenuOpen(false)}}/>
-              <IconButton title="橡皮擦" aria-label="橡皮擦" icon={EraserIcon}
-                checked={board.pointer===FreehandShape.eraser} onSelect={()=>{activate(FreehandShape.eraser);setAppMenuOpen(false)}}/>
             </>}
             {simple && <>
               {onNote && <IconButton title="插入便签" aria-label="插入便签" icon={stickyNoteToolIcon} onSelect={()=>{onNote();setAppMenuOpen(false)}}/>}

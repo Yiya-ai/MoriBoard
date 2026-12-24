@@ -1,3 +1,4 @@
+import { preferences } from './profile.ts'
 import { normalizeDynamics, type BrushDynamics } from '../packages/drawnix/src/plugins/freehand/dynamics.ts'
 import { isNib, nibLabel, type InkPattern } from '../packages/drawnix/src/plugins/freehand/nibs.ts'
 import { normalizeTip, type PenEngine, type Tip } from '../packages/drawnix/src/plugins/freehand/tip.ts'
@@ -46,7 +47,7 @@ export function parseFavorites(raw:string|null):Favorite[] {
   return result
 }
 export function readFavorites(){
-  try { return parseFavorites(localStorage.getItem(favoritesKey)) } catch { return [] }
+  try { return parseFavorites(preferences.getItem(favoritesKey)) } catch { return [] }
 }
 
 const maxPens=128

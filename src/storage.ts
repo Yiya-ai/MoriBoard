@@ -1,3 +1,4 @@
+import {dbName} from './profile'
 import localforage from 'localforage'
 import { originalBlob, savePapers } from './originals'
 import { initial, type Space, type Paper, page, uid, buildMind } from './scene'
@@ -8,7 +9,8 @@ import { validateSpace, validateElements } from './validate'
 import { importCollections } from './Assets'
 import { isValidDrawnixData } from '../packages/drawnix/src/data/json'
 
-const db = localforage.createInstance({ name: 'MoriBoard', storeName: 'workspace' })
+export const workspaceDB=(id?:string)=>localforage.createInstance({ name: dbName(id), storeName: 'workspace' })
+const db=workspaceDB()
 export function loadStored() {
   return db.getItem<Space>('workspace-v1')
 }
@@ -55,7 +57,7 @@ export async function portableBackup(space: Space, collections: unknown) {
     originals.push({ id: b.id, kind: b.source!.kind, data: await encode(originalBlob(b.source!.blob)) })
   return { data: JSON.stringify({ ...base, originals }), omitted: false }
 }
-function originalsOf(raw: unknown, ids: Map<string, string>) {
+export function originalsOf(raw: unknown, ids: Map<string, string>) {
   const result = new Map<string, Paper['source']>()
   if (raw === undefined) return result
   const invalid = () => new Error('备份中的原始文件无效')

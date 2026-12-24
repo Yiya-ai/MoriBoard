@@ -1,3 +1,4 @@
+import { preferences } from '../../../../../src/profile.ts'
 import { normalizeDynamics, type BrushDynamics } from './dynamics.ts';
 import type { FreehandDrawOptions } from './presets';
 
@@ -45,7 +46,7 @@ const hex = (val: unknown): val is string => typeof val === 'string' && /^#[\da-
 export function readNib(nib: Nib): NibSettings {
   const result = nibDefaults(nib);
   try {
-    const stored = JSON.parse(localStorage.getItem('mori-nib-' + nib) || 'null');
+    const stored = JSON.parse(preferences.getItem('mori-nib-' + nib) || 'null');
     if (stored?.nib !== nib) return result;
     result.dynamics = normalizeDynamics(false, { ...result.dynamics, ...stored.dynamics });
     if (typeof stored.variable === 'boolean') result.variable = stored.variable;

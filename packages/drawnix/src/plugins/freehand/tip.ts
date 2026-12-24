@@ -1,3 +1,4 @@
+import { preferences } from '../../../../../src/profile.ts'
 import type { Point } from '@plait/core';
 import type { Nib } from './nibs';
 
@@ -26,7 +27,7 @@ export function normalizeTip(value: unknown): Tip | undefined {
 
 export function readTip(engine: PenEngine) {
   try {
-    return normalizeTip(JSON.parse(localStorage.getItem('mori-tip-'+engine) || 'null'));
+    return normalizeTip(JSON.parse(preferences.getItem('mori-tip-'+engine) || 'null'));
   } catch { return undefined; }
 }
 

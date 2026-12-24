@@ -5,6 +5,8 @@
 !tsconfig*.json
 !vite.config.ts
 !rooms.mjs
+!accounts.mjs
+!accounts.d.mts
 !pens.mjs
 !pens.d.mts
 !rooms.d.mts

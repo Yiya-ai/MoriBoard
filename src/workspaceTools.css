@@ -43,6 +43,6 @@
 }
 @media(max-width:620px) {
   .workspace .drawnix .draw-toolbar.simple-toolbar > .stack {gap:2px}
-  .workspace .drawnix .draw-toolbar.simple-toolbar {--lg-button-size:min(12vw,40px)}
+  .workspace .drawnix .draw-toolbar.simple-toolbar {--lg-button-size:min(11vw,40px)}
   .mori-ui .overview {right:10px;bottom:112px;width:172px}
 }

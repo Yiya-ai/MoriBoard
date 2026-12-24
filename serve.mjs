@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { execFile } from 'node:child_process'
+import { createAccountApi } from './accounts.mjs'
 import { createPenApi } from './pens.mjs'
 import { createRoomApi } from './rooms.mjs'
 import { networkInterfaces } from 'node:os'
@@ -47,6 +48,7 @@ function ready(actualPort = port) {
   if (process.platform === 'win32' && process.argv.includes('--open'))
     execFile('explorer.exe', [url], { windowsHide: true })
 }
+const accounts = createAccountApi()
 const pens = createPenApi()
 const rooms = createRoomApi(tablet ? '.mori-data/tablet-rooms' : undefined)
 const server = createServer((req, res) => {
@@ -58,6 +60,7 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify({ error: '当前服务未启用协作，个人白板可正常使用。' }))
     return
   }
+  if (req.url.startsWith('/api/account/')) return accounts(req, res, () => res.writeHead(404).end())
   return pens(req, res, () => rooms(req, res, () => serveStatic(req, res)))
 })
 async function serveStatic(req, res) {
@@ -66,7 +69,7 @@ async function serveStatic(req, res) {
   const path = raw === '/' || health ? '/index.html' : raw
   if (
     !['GET', 'HEAD'].includes(req.method) ||
-    !/^\/(?:index\.html|mori\.svg|assets\/[\w.-]+|fonts\/(?:Xiaolai|Excalifont|ComicShanns|Nunito|Lilita|Cascadia|Virgil|Liberation)\/(?:[\w-]+\.woff2|LICENSE\.txt))$/.test(path) ||
+    !/^\/(?:index\.html|sw\.js|mori\.svg|assets\/[\w.-]+|fonts\/(?:Xiaolai|Excalifont|ComicShanns|Nunito|Lilita|Cascadia|Virgil|Liberation)\/(?:[\w-]+\.woff2|LICENSE\.txt))$/.test(path) ||
     !types[extname(path)]
   ) {
     res.writeHead(404).end()

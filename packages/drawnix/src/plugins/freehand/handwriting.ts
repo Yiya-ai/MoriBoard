@@ -1,3 +1,4 @@
+import { preferences } from '../../../../../src/profile.ts'
 import type { Point } from '@plait/core';
 
 // Preferences belong to the active pen. Existing elements always use their
@@ -7,7 +8,7 @@ export function writingKey(engine: string | null) {
 }
 
 export function quickWriting(engine: string | null) {
-  return localStorage.getItem(writingKey(engine)) !== 'off';
+  return preferences.getItem(writingKey(engine)) !== 'off';
 }
 
 // A symmetric filter avoids the phase lag of an additional moving average.

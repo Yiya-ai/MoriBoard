@@ -1,3 +1,4 @@
+import { preferences,accountId,prefKey } from './profile.ts'
 import {useSyncExternalStore} from 'react'
 import {favoritesKey,importPresets,mergePens,parseFavorites,presetFile,readFavorites,samePens,type Favorite} from './penPresets'
 
@@ -7,13 +8,13 @@ type Status = {connected:boolean; busy:boolean; message:string}
 // Only a non-authorizing fingerprint and last common styles persist between
 // visits. A different library taking over this origin pauses older tabs.
 function checkpoint():{id:string;revision:number;base:Favorite[]}|undefined{
-  const raw=localStorage.getItem(checkpointKey)
+  const raw=preferences.getItem(checkpointKey)
   if(!raw)return
   const state=JSON.parse(raw)
   return {...state,base:importPresets(presetFile(state.base))}
 }
 function currentPens():Favorite[]{
-  const raw=localStorage.getItem(favoritesKey)
+  const raw=preferences.getItem(favoritesKey)
   if(raw===null)return []
   return importPresets(presetFile(JSON.parse(raw)))
 }
@@ -35,7 +36,7 @@ function restore():Link|undefined{
       return saved
   }catch { /* Local pens work even if browser storage is unavailable. */ }
 }
-let link=restore()
+let link=accountId?undefined:restore()
 let status:Status={connected:!!link,busy:false,message:''}
 let timer:number|undefined
 function schedule(delay:number){
@@ -46,7 +47,7 @@ function schedule(delay:number){
 function store(next:Favorite[]){
   const clean=parseFavorites(JSON.stringify(next))
   if(clean.length!==next.length)throw new Error('请检查画笔参数与名称')
-  try{localStorage.setItem(favoritesKey,JSON.stringify(clean))}
+  try{preferences.setItem(favoritesKey,JSON.stringify(clean))}
   catch{throw new Error('无法保存到此浏览器，请检查可用空间')}
   items=clean
   notify()
@@ -120,7 +121,7 @@ export function disconnect(){
 }
 
 export async function synchronize(action:'create'|'join'|'sync'|'delete'='sync',input=''){
-  if(status.busy || (!link && (action==='sync'||action==='delete')) || (link && (action==='create'||action==='join')))return
+  if(accountId || status.busy || (!link && (action==='sync'||action==='delete')) || (link && (action==='create'||action==='join')))return
   if(action==='sync' && document.hidden){schedule(20000);return}
   status={connected:!!link,busy:true,message:'同步中…'}
   notify()
@@ -139,7 +140,7 @@ export async function synchronize(action:'create'|'join'|'sync'|'delete'='sync',
       }
     }
     guard()
-    const previous=start?.id===id && localStorage.getItem(favoritesKey)!==null ? start : undefined
+    const previous=start?.id===id && preferences.getItem(favoritesKey)!==null ? start : undefined
     const base=previous?.base??[]
     let revision=previous?.revision??0
     if(action==='delete'){
@@ -160,7 +161,7 @@ export async function synchronize(action:'create'|'join'|'sync'|'delete'='sync',
       // Read after network I/O. Edits made during the upload are merged
       // once more locally and sent in the next pass, never overwritten.
       guard()
-      if(previous && localStorage.getItem(favoritesKey)===null)throw new Error('本机存储已变化，稍后重试')
+      if(previous && preferences.getItem(favoritesKey)===null)throw new Error('本机存储已变化，稍后重试')
       const snapshot=currentPens()
       const merged=mergePens(base,snapshot,remote)
       if(action==='create'||!samePens(merged,remote)){
@@ -169,12 +170,12 @@ export async function synchronize(action:'create'|'join'|'sync'|'delete'='sync',
       }
       guard()
       if(start?.id===id && (checkpoint()?.revision??0)>revision)throw new Error('云端刚有更新，请再次同步')
-      const latest=localStorage.getItem(favoritesKey)===null ? snapshot : currentPens()
+      const latest=preferences.getItem(favoritesKey)===null ? snapshot : currentPens()
       const next=samePens(latest,snapshot)?merged:mergePens(snapshot,latest,merged)
-      if(localStorage.getItem(favoritesKey)===null || !samePens(latest,next))store(next)
+      if(preferences.getItem(favoritesKey)===null || !samePens(latest,next))store(next)
       else items=latest
       if(start?.id!==id || start.revision!==revision){
-        localStorage.setItem(checkpointKey,JSON.stringify({id,revision,base:merged}))
+        preferences.setItem(checkpointKey,JSON.stringify({id,revision,base:merged}))
       }
       link={code,id,revision}
       sessionStorage.setItem(linkKey,JSON.stringify(link))
@@ -193,7 +194,7 @@ export async function synchronize(action:'create'|'join'|'sync'|'delete'='sync',
 
 window.addEventListener('storage',event=>{
   if(event.key===checkpointKey && link && !status.busy && checkpoint()?.id!==link.id)disconnect()
-  if(event.key!==favoritesKey && event.key!==null)return
+  if(event.key!==prefKey(favoritesKey) && event.key!==null)return
   items=readFavorites()
   notify()
   if(event.key)schedule(400)

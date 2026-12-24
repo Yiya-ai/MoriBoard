@@ -1,3 +1,4 @@
+import { preferences } from './profile.ts'
 import { fitTablet } from './fitTablet'
 import { SceneLayers, installSceneTools } from './SceneTools'
 import { useEffect, useRef, useState } from 'react'
@@ -77,7 +78,7 @@ type Bookmark = { token: string; title: string; time: number }
 const bookmarkKey = 'mori-created-rooms'
 function readRooms(): Bookmark[] {
   try {
-    const list = JSON.parse(localStorage.getItem(bookmarkKey) || '[]')
+    const list = JSON.parse(preferences.getItem(bookmarkKey) || '[]')
     return list
       .filter(
         (r: Bookmark) =>
@@ -95,7 +96,7 @@ export function RoomLauncher({ paper, close }: { paper: Paper; close: () => void
   const [rooms, setRooms] = useState(readRooms)
   function remember(next: Bookmark[]) {
     try {
-      localStorage.setItem(bookmarkKey, JSON.stringify(next))
+      preferences.setItem(bookmarkKey, JSON.stringify(next))
       setRooms(next)
     } catch {
       setError('本机无法更新房间记录，请另存链接。')

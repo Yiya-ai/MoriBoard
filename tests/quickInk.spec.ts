@@ -95,7 +95,7 @@ test('平板快捷栏自定义、刷新、旋转及首笔，编辑弹层与现�
   await write(p,420)
   await expect(p.getByLabel('编辑书写快捷栏')).toHaveCount(0)
   await button(p,'画笔设置').tap()
-  await expect(bar(p)).toBeHidden()
+  await expect(bar(p)).toBeVisible()
   await expect(p.getByRole('slider',{name:'描边宽度'})).toHaveValue('1.75')
   await button(p,'关闭画笔设置').tap()
   await p.keyboard.press('k')

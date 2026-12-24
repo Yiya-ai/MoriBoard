@@ -1,3 +1,4 @@
+import { preferences } from './profile.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { PlaitBoard } from '@plait/core'
 import { attachTabletLayer } from '../packages/react-board/src/hooks/use-tablet-input'
@@ -12,7 +13,7 @@ const key = 'mori-laser-settings'
 type Settings = typeof defaults
 function readSettings(): Settings {
   try {
-    const s = JSON.parse(localStorage.getItem(key) || '{}')
+    const s = JSON.parse(preferences.getItem(key) || '{}')
     return {
       color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : defaults.color,
       width: Number.isInteger(s.width) && s.width >= 2 && s.width <= 14 ? s.width : defaults.width,
@@ -159,7 +160,7 @@ export function Laser({ board, close }: { board: PlaitBoard; close: () => void }
   function update(patch: Partial<Settings>) {
     const next = { ...settings, ...patch }
     set(next)
-    try { localStorage.setItem(key, JSON.stringify(next)) } catch { /* session only */ }
+    try { preferences.setItem(key, JSON.stringify(next)) } catch { /* session only */ }
   }
   return <div className="mori-laser plait-board-attached">
     <svg ref={surface} aria-label="激光笔演示区" onPointerDown={() => setOpen(false)}

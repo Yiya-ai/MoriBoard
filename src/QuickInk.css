@@ -5,10 +5,13 @@
 }
 .workspace.room .tablet-brush .quick-ink {--bar-top:calc(134px + env(safe-area-inset-top))}
 .workspace .drawnix:has(.quick-ink) .draw-toolbar .HintViewer {visibility:hidden}
-.workspace .tablet-brush:has(.compact-shape-actions .ex-color-popup) .quick-ink,
+.tablet-brush .compact-shape-actions .ex-color-popup {
+  max-height:calc(100dvh - 136px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.workspace.room .tablet-brush .compact-shape-actions .ex-color-popup {
+  max-height:calc(100dvh - 202px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
 .workspace:has(.gesture-layer,.frame-create) .quick-ink {display:none}
-/* Leave Drawnix's compact pen/recognition switch anchored to its trigger.
-   The strip is still immediately usable while this first popover is open. */
 .workspace .drawnix:has(.tool-popover-content) .quick-ink {top:calc(var(--bar-top) + 62px)}
 .quick-ink-strip,.quick-ink-edit {
   background:var(--panel-bg);border-radius:10px;

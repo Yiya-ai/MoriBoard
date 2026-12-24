@@ -1,3 +1,4 @@
+import { preferences } from './profile.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { InkPanel, useInkDefaults } from './InkPanel'
@@ -8,7 +9,9 @@ import { CanvasFind } from './CanvasFind'
 import { ElementLinks, locateElement } from './elementLink'
 import { ImageExport } from './ImageExport'
 import { Overview, Laser } from './WorkspaceTools'
-import { EraserOptions } from './EraserOptions'
+import './offline'
+import { AccountLink,AccountPanel } from './AccountPanel'
+import { attachAccount,markDirty } from './accountSync'
 import { CanvasGuide, CanvasStats, installViewTools, switchView } from './viewTools'
 import { Drawnix } from '@drawnix/drawnix'
 import {
@@ -58,6 +61,7 @@ import './ipad.css'
 import { fitTablet } from './fitTablet'
 import { hasTouchInput } from '../packages/react-board/src/touch'
 type Panel =
+  | 'account'
   | 'projects'
   | 'maps'
   | 'commands'
@@ -141,6 +145,7 @@ const shortcuts = [
 ]
 function App({ start }: { start: Space }) {
   const [space, setSpace] = useState(start)
+  const [syncEpoch,resetEditor]=useState(0)
   const [panel, setPanel] = useState<Panel>(null)
   const [status, setStatus] = useState('正在保存')
   const [message, setMessage] = useState('')
@@ -186,7 +191,7 @@ function App({ start }: { start: Space }) {
   const [zen, setZen] = useState(false)
   const [viewOnly, setViewOnly] = useState(false)
   const [stats, setStats] = useState(false)
-  const snap = useRef(localStorage.getItem('mori-snap') !== '0')
+  const snap = useRef(preferences.getItem('mori-snap') !== '0')
   const [, refreshSelection] = useState(0)
   const [guide, setGuide] = useState(false)
   function toggleView() {
@@ -206,13 +211,13 @@ function App({ start }: { start: Space }) {
   }
   function toggleSnap() {
     snap.current = !snap.current
-    localStorage.setItem('mori-snap', snap.current ? '1' : '0')
+    preferences.setItem('mori-snap', snap.current ? '1' : '0')
     setPanel(null)
     toast(snap.current ? '已开启对象吸附' : '已关闭对象吸附')
   }
   const [laser,setLaser]=useState(false)
-  const [minimap,setMap]=useState(()=>localStorage.getItem('mori-minimap')==='1')
-  const [hints,setHints]=useState(()=>localStorage.getItem('mori-hints')!=='0')
+  const [minimap,setMap]=useState(()=>preferences.getItem('mori-minimap')==='1')
+  const [hints,setHints]=useState(()=>preferences.getItem('mori-hints')!=='0')
   function find() {
     setLaser(false)
     setZen(false)
@@ -225,11 +230,11 @@ function App({ start }: { start: Space }) {
     setLaser(v=>!v)
   }
   function toggleMap() {
-    localStorage.setItem('mori-minimap',minimap?'0':'1')
+    preferences.setItem('mori-minimap',minimap?'0':'1')
     setMap(!minimap)
   }
   function toggleHints() {
-    localStorage.setItem('mori-hints',hints?'0':'1')
+    preferences.setItem('mori-hints',hints?'0':'1')
     setHints(!hints)
   }
   const [tool, setTool] = useState<string>(PlaitPointerType.selection)
@@ -246,7 +251,34 @@ function App({ start }: { start: Space }) {
     setMessage(text)
     timer.current = window.setTimeout(() => setMessage(''), 3400)
   }
+  function flush(){
+    const snapshot=latest.current
+    const write=inFlight.current.then(async()=>{await store(snapshot);publish()})
+    inFlight.current=write.catch(()=>{})
+    return write
+  }
+  useEffect(()=>attachAccount({
+    space:()=>latest.current,flush,open:()=>setPanel('account'),
+    replace(next,resetTools){
+      const before=latest.current
+      const visible=(s:Space)=>s.boards.find(b=>b.id===s.current)
+      const previous=visible(before),following=visible(next)
+      const changed=before.current!==next.current || JSON.stringify(previous?.children)!==JSON.stringify(following?.children)
+        || JSON.stringify(previous?.theme)!==JSON.stringify(following?.theme) || previous?.title!==following?.title
+        || previous?.defaultCorner!==following?.defaultCorner || previous?.defaultFill!==following?.defaultFill || previous?.defaultInk!==following?.defaultInk
+      if(!changed)next.boards=next.boards.map(b=>b.id===next.current?visible(before)!:b)
+      latest.current=next
+      setSpace(next)
+      if(changed||resetTools)resetEditor(value=>value+1)
+      if(resetTools){
+        snap.current=preferences.getItem('mori-snap')!=='0'
+        setHints(preferences.getItem('mori-hints')!=='0')
+        setMap(preferences.getItem('mori-minimap')==='1')
+      }
+    },
+  }),[])
   function commit(next: Space) {
+    markDirty()
     latest.current = next
     setSpace(next)
   }
@@ -640,25 +672,25 @@ function App({ start }: { start: Space }) {
       <WorkspaceTools.Provider value={{find,minimap,toggleMap,laser,toggleLaser,hints,toggleHints}}>
       <ElementLinks.Provider value={{paper:current.id,toast}}>
       <Drawnix
-        key={current.id}
+        key={current.id+':'+syncEpoch}
         readOnly={viewOnly}
         onSelectionChange={stats ? () => refreshSelection(v => v + 1) : undefined}
         value={current.children}
         viewport={current.viewport}
         initialToolState={{
-          ...JSON.parse(localStorage.getItem('mori-tool') || '{}'),
+          ...JSON.parse(preferences.getItem('mori-tool') || '{}'),
           pointer: PlaitPointerType.selection,
         }}
         onToolStateChange={(v) => {
           setTool(v.pointer)
-          localStorage.setItem('mori-tool', JSON.stringify(v))
+          preferences.setItem('mori-tool', JSON.stringify(v))
         }}
         openWorkspaceFile={() => input.current?.click()}
         theme={current.theme}
-        initialLanguage={(localStorage.getItem('mori-lang') as 'zh') || 'zh'}
-        onLanguageChange={(lang) => localStorage.setItem('mori-lang', lang)}
-        initialPreference={JSON.parse(localStorage.getItem('mori-preference') || '{}')}
-        onPreferenceChange={(v) => localStorage.setItem('mori-preference', JSON.stringify(v))}
+        initialLanguage={(preferences.getItem('mori-lang') as 'zh') || 'zh'}
+        onLanguageChange={(lang) => preferences.setItem('mori-lang', lang)}
+        initialPreference={JSON.parse(preferences.getItem('mori-preference') || '{}')}
+        onPreferenceChange={(v) => preferences.setItem('mori-preference', JSON.stringify(v))}
         insertNote={() => insert(board.current!, [sticky()])}
         afterInit={(b) => {
           board.current = b
@@ -696,7 +728,6 @@ function App({ start }: { start: Space }) {
       </WorkspaceTools.Provider>
       {mountedBoard && <SceneLayers board={mountedBoard}/>}
       {laser && mountedBoard && <Laser board={mountedBoard} close={()=>setLaser(false)}/>}
-      {mountedBoard && !panel && !laser && !zen && tool==='eraser' && <EraserOptions/>}
       <div
         className="mori-ui plait-board-attached"
         onKeyDown={(e) => {
@@ -851,6 +882,7 @@ function App({ start }: { start: Space }) {
               <b>
                 {
                   {
+                    account:'账号与同步',
                     history: '版本历史',
                     commands: '命令面板',
                     maps: '思维导图文件',
@@ -873,6 +905,7 @@ function App({ start }: { start: Space }) {
                 <Icon name="close" />
               </button>
             </header>
+            {panel === 'account' && <AccountPanel space={space} flush={flush}/>}
             {panel === 'ink' && board.current && (
               <InkPanel board={board.current} paper={current} setDefault={(patch) => update(patch)} />
             )}
@@ -930,6 +963,7 @@ function App({ start }: { start: Space }) {
             {panel === 'history' && <History paper={current} restore={restore} toast={toast} />}
             {panel === 'projects' && (
               <>
+                <AccountLink/>
                 <button className="primary wide" onClick={() => setPanel('templates')}>
                   <Icon name="plus" />
                   新建画布

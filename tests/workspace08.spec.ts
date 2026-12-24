@@ -20,7 +20,7 @@ test('精简模式保留所有入口，切换不丢失画布，图形库支持�
   await more(p).click()
   await button(p,'精简工具栏').click()
   await expect(bar).toHaveClass(/simple-toolbar/)
-  await expect(bar.locator('button,input')).toHaveCount(7)
+  await expect(bar.locator('button,input')).toHaveCount(8)
   await button(p,'直线').click()
   await drag(p,390,180,160,90)
   await bar.getByRole('button',{name:'形状',exact:true}).click()
@@ -95,7 +95,7 @@ test.describe('触屏模式',()=>{
     await blank(p)
     await more(p).tap()
     await button(p,'精简工具栏').tap()
-    await button(p,'橡皮擦').tap()
+    await p.getByTestId('toolbar-eraser').tap()
     const bar=p.locator('.draw-toolbar')
     for(const [width,height] of [[768,1024],[1024,768],[390,844],[320,700]]){
       await p.setViewportSize({width,height})

@@ -1,3 +1,4 @@
+import { preferences } from '../../../../src/profile.ts'
 import { useEffect } from 'react';
 import { hitTransformHandle } from '../handles';
 import { hasTouchInput } from '../touch';
@@ -237,8 +238,8 @@ export function useTabletInput(board: PlaitBoard) {
         endPair();
         // Detect the first real canvas contact even when the controls are hidden.
         // A manual choice, including opting into finger drawing, takes precedence.
-        if (hasTouchInput() && localStorage.getItem('mori-pen-only') === null) {
-          localStorage.setItem('mori-pen-only', '1');
+        if (hasTouchInput() && preferences.getItem('mori-pen-only') === null) {
+          preferences.setItem('mori-pen-only', '1');
           window.dispatchEvent(new Event('mori-input-change'));
         }
         tap = null;
@@ -291,7 +292,7 @@ export function useTabletInput(board: PlaitBoard) {
         stop(e);
         return;
       }
-      onlyPen = localStorage.getItem('mori-pen-only') === '1';
+      onlyPen = preferences.getItem('mori-pen-only') === '1';
       // As in Excalidraw, pen mode protects drawing tools. Finger selection
       // and text editing remain available without changing the pen preference.
       const selection = !layer && board.pointer === PlaitPointerType.selection;

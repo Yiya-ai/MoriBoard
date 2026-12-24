@@ -1,3 +1,4 @@
+import { preferences } from '../../../../../src/profile.ts'
 // A stroke stores its own settings so changes to the active brush never
 // reinterpret older boards or affect collaborators' renderings.
 export type BrushDynamics = {
@@ -27,12 +28,12 @@ const keyFor = (classic: boolean) => 'mori-dynamics-' + (classic ? 'classic' : '
 
 export function readDynamics(classic: boolean, precise = false): BrushDynamics {
   try {
-    return normalizeDynamics(classic, JSON.parse(localStorage.getItem(keyFor(classic)) || '{}'), precise);
+    return normalizeDynamics(classic, JSON.parse(preferences.getItem(keyFor(classic)) || '{}'), precise);
   } catch {
     return defaults(classic, precise);
   }
 }
 
 export function saveDynamics(classic: boolean, settings: BrushDynamics) {
-  localStorage.setItem(keyFor(classic), JSON.stringify(normalizeDynamics(classic, settings)));
+  preferences.setItem(keyFor(classic), JSON.stringify(normalizeDynamics(classic, settings)));
 }

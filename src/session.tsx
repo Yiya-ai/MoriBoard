@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { Drawnix } from '@drawnix/drawnix'
 import { BoardTransforms, PlaitPointerType } from '@plait/core'
+import { accountId,activeId,profileKey } from './profile'
 import { load } from './storage'
 import type { Space } from './scene'
 
@@ -46,6 +47,7 @@ export function Session({ editor: Editor }: { editor: ComponentType<{ start: Spa
       release: (() => void) | undefined
     const controller = new AbortController()
     async function read() {
+      if(activeId()!==accountId){location.reload();return}
       const version = ++seq
       try {
         const space = await load()
@@ -59,6 +61,9 @@ export function Session({ editor: Editor }: { editor: ComponentType<{ start: Spa
     const update = () => {
       if (!editing) void read()
     }
+    // A read-only tab must release the previous account's preview as well.
+    const switched=(e:StorageEvent)=>{if(e.key===profileKey && activeId()!==accountId)location.reload()}
+    window.addEventListener('storage',switched)
     channel?.addEventListener('message', update)
     if (!navigator.locks) {
       editing = true
@@ -68,6 +73,7 @@ export function Session({ editor: Editor }: { editor: ComponentType<{ start: Spa
       void navigator.locks
         .request('MoriBoard.writer', { signal: controller.signal }, async () => {
           if (stopped) return
+          if(activeId()!==accountId){location.reload();return}
           editing = true
           await read()
           if (!stopped)
@@ -83,6 +89,7 @@ export function Session({ editor: Editor }: { editor: ComponentType<{ start: Spa
       stopped = true
       controller.abort()
       release?.()
+      window.removeEventListener('storage',switched)
       channel?.removeEventListener('message', update)
     }
   }, [])

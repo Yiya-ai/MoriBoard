@@ -1,3 +1,4 @@
+import { preferences } from '../../../../../../src/profile.ts'
 // Excalidraw's TOOLS bindings (Tools.tsx, 9743fa54, MIT) mapped onto
 // Drawnix pointers. Existing letter bindings stay in with-hotkey.ts.
 import { useEffect, useState } from 'react';
@@ -96,7 +97,7 @@ export function useToolbar(board: PlaitBoard, insertNote?: () => void) {
     const down = (e: PointerEvent) => {
       const pointer = board.pointer as DrawnixPointerType;
       if (!(e.target instanceof Element) || !host.contains(e.target) ||
-          (e.pointerType === 'touch' && localStorage.getItem('mori-pen-only') === '1')) return;
+          (e.pointerType === 'touch' && preferences.getItem('mori-pen-only') === '1')) return;
       if (e.isPrimary && e.button === 0 && pointer !== BasicShapes.text &&
           (Object.values(ArrowLineShape).includes(pointer as ArrowLineShape) ||
             Object.values(BasicShapes).includes(pointer as BasicShapes) ||

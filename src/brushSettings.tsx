@@ -1,3 +1,4 @@
+import { preferences } from './profile.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { PlaitBoard, Point } from '@plait/core'
 import { FreehandGenerator } from '../packages/drawnix/src/plugins/freehand/freehand.generator'
@@ -14,45 +15,45 @@ import type { Favorite } from './penPresets'
 import './brush.css'
 
 export function useBrushMode() {
-  const [engine,setEngine] = useState(()=>localStorage.getItem('mori-brush-engine'))
+  const [engine,setEngine] = useState(()=>preferences.getItem('mori-brush-engine'))
   const [ink,setInk] = useState(()=>isNib(engine) ? readNib(engine) : undefined)
   function update(changes:Partial<NibSettings>) {
     if (!ink) return
     const next = {...ink,...changes}
-    localStorage.setItem('mori-nib-'+ink.nib, JSON.stringify(next))
+    preferences.setItem('mori-nib-'+ink.nib, JSON.stringify(next))
     setInk(next)
   }
-  const [variable, setVariable] = useState(() => localStorage.getItem('mori-brush-pressure') !== 'constant')
-  const [fill, setFill] = useState(() => localStorage.getItem('mori-brush-fill') || 'transparent')
+  const [variable, setVariable] = useState(() => preferences.getItem('mori-brush-pressure') !== 'constant')
+  const [fill, setFill] = useState(() => preferences.getItem('mori-brush-fill') || 'transparent')
   return {
     variable:ink ? ink.variable && ink.pattern==='solid' : variable,
     fill:ink?.fill ?? fill, classic:engine==='classic', ink, update,
     restore(item:Favorite,index:number,applyBase:(preset:FreehandDrawOptions)=>void) {
       const {engine,strokeColor,strokeWidth,fill,opacity,variable,dynamics,pattern,straight,quick,tip}=item
-      localStorage.setItem('mori-brush-engine',engine)
-      localStorage.setItem('mori-tip-'+engine,JSON.stringify(tip))
-      localStorage.setItem(writingKey(engine),quick?'on':'off')
+      preferences.setItem('mori-brush-engine',engine)
+      preferences.setItem('mori-tip-'+engine,JSON.stringify(tip))
+      preferences.setItem(writingKey(engine),quick?'on':'off')
       setEngine(engine)
       if(isNib(engine)){
         const next=readNib(engine)
         next.presets[index]={strokeWidth,strokeColor}
         Object.assign(next,{fill,opacity,variable,dynamics,pattern,straight})
-        localStorage.setItem('mori-nib-'+engine,JSON.stringify(next))
+        preferences.setItem('mori-nib-'+engine,JSON.stringify(next))
         setInk(next)
       }else{
         setInk(undefined)
-        if(index===0)localStorage.setItem('mori-explicit-fine-width','1')
+        if(index===0)preferences.setItem('mori-explicit-fine-width','1')
         saveDynamics(engine==='classic',dynamics)
-        localStorage.setItem('mori-brush-opacity',String(opacity))
-        localStorage.setItem('mori-brush-pressure',variable?'variable':'constant')
-        localStorage.setItem('mori-brush-fill',fill)
+        preferences.setItem('mori-brush-opacity',String(opacity))
+        preferences.setItem('mori-brush-pressure',variable?'variable':'constant')
+        preferences.setItem('mori-brush-fill',fill)
         setVariable(variable)
         setFill(fill)
         applyBase({strokeColor,strokeWidth})
       }
     },
     choose(value:Nib|'classic'|'excalidraw') {
-      localStorage.setItem('mori-brush-engine',value)
+      preferences.setItem('mori-brush-engine',value)
       setEngine(value)
       setInk(isNib(value) ? readNib(value) : undefined)
     },
@@ -65,12 +66,12 @@ export function useBrushMode() {
     },
     pressure(enabled: boolean) {
       if (ink) return update({variable:enabled,pattern:'solid'})
-      localStorage.setItem('mori-brush-pressure', enabled ? 'variable' : 'constant')
+      preferences.setItem('mori-brush-pressure', enabled ? 'variable' : 'constant')
       setVariable(enabled)
     },
     background(color: string) {
       if (ink) return update({fill:color})
-      localStorage.setItem('mori-brush-fill', color)
+      preferences.setItem('mori-brush-fill', color)
       setFill(color)
     },
   }
@@ -147,17 +148,17 @@ export function BrushSettings({board,preset,index,width,mode,tablet,applyBase}: 
   const customTip = tips[engine] ?? readTip(engine)
   const tip = customTip ?? tipDefaults(engine)
   function adjustTip(next:Tip) {
-    localStorage.setItem('mori-tip-'+engine,JSON.stringify(next))
+    preferences.setItem('mori-tip-'+engine,JSON.stringify(next))
     setTips(current=>({...current,[engine]:next}))
   }
-  const [preferences,setPreferences] = useState<Record<string,boolean>>({})
-  const quick = preferences[engine] ?? quickWriting(engine)
+  const [quickOptions,setPreferences] = useState<Record<string,boolean>>({})
+  const quick = quickOptions[engine] ?? quickWriting(engine)
   function setQuick(enabled:boolean) {
-    localStorage.setItem(writingKey(engine),enabled?'on':'off')
+    preferences.setItem(writingKey(engine),enabled?'on':'off')
     setPreferences(current=>({...current,[engine]:enabled}))
   }
   const [original,setDynamics] = useState(()=>readDynamics(classic,tablet))
-  const [alphaValue,setOpacity] = useState(()=>Number(localStorage.getItem('mori-brush-opacity')??100))
+  const [alphaValue,setOpacity] = useState(()=>Number(preferences.getItem('mori-brush-opacity')??100))
   const dynamics = ink?.dynamics ?? original
   const opacity = ink?.opacity ?? alphaValue
   function choose(value:boolean) {
@@ -172,7 +173,7 @@ export function BrushSettings({board,preset,index,width,mode,tablet,applyBase}: 
   function alpha(value:number) {
     if (ink) return mode.update({opacity:value})
     setOpacity(value)
-    localStorage.setItem('mori-brush-opacity',String(value))
+    preferences.setItem('mori-brush-opacity',String(value))
   }
   function restore(item:Favorite) {
     mode.restore(item,index,applyBase)
@@ -188,7 +189,7 @@ export function BrushSettings({board,preset,index,width,mode,tablet,applyBase}: 
     adjustTip(tipDefaults(engine))
     if (ink) return mode.update(nibDefaults(ink.nib))
     adjust(defaults(classic,tablet))
-    if (index === 0) localStorage.removeItem('mori-explicit-fine-width')
+    if (index === 0) preferences.removeItem('mori-explicit-fine-width')
     mode.pressure(true)
     mode.background('transparent')
     alpha(100)
@@ -252,7 +253,7 @@ export function BrushSettings({board,preset,index,width,mode,tablet,applyBase}: 
       <div className="pen-adjustments">
       <Slider label="描边宽度" value={preset.strokeWidth} min={1} max={24} step={0.25} change={value=>{
         if (ink) return mode.preset(index,{strokeWidth:value})
-        if (index === 0) localStorage.setItem('mori-explicit-fine-width','1')
+        if (index === 0) preferences.setItem('mori-explicit-fine-width','1')
         width(value)
       }}/>
       <Slider label="不透明度" value={opacity} change={alpha}/>

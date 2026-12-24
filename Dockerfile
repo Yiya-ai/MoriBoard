@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY index.html tsconfig.json tsconfig.base.json vite.config.ts rooms.mjs rooms.d.mts pens.mjs pens.d.mts ./
+COPY index.html tsconfig.json tsconfig.base.json vite.config.ts rooms.mjs rooms.d.mts pens.mjs pens.d.mts accounts.mjs accounts.d.mts ./
 COPY src ./src
 COPY packages ./packages
 COPY public ./public
@@ -13,7 +13,7 @@ WORKDIR /app
 ENV NODE_ENV=production MORI_HOST=0.0.0.0 MORI_PORT=7281 MORI_DATA_DIR=/data/rooms MORI_ROOMS=off
 RUN mkdir -p /data/rooms && chown -R node:node /data
 COPY --from=build /app/dist ./dist
-COPY serve.mjs rooms.mjs pens.mjs LICENSE LICENSE-* THIRD-PARTY-NOTICES.txt ./
+COPY serve.mjs rooms.mjs pens.mjs accounts.mjs LICENSE LICENSE-* THIRD-PARTY-NOTICES.txt ./
 COPY docs/online-library-license.txt ./docs/
 USER node
 EXPOSE 7281

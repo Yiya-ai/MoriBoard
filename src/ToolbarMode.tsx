@@ -1,3 +1,4 @@
+import { preferences } from './profile.ts'
 import { createContext, useSyncExternalStore } from 'react'
 import './workspaceTools.css'
 
@@ -12,7 +13,7 @@ function subscribe(refresh:()=>void) {
   }
 }
 export function useSimpleToolbar() {
-  return useSyncExternalStore(subscribe,()=>localStorage.getItem(key)==='simple')
+  return useSyncExternalStore(subscribe,()=>preferences.getItem(key)==='simple')
 }
 
 export function ToolbarMode() {
@@ -25,7 +26,7 @@ export function ToolbarMode() {
         return <button type="button" aria-label={label+'工具栏'} key={mode}
           aria-pressed={(mode==='simple')===simple}
           onClick={()=>{
-            localStorage.setItem(key,mode)
+            preferences.setItem(key,mode)
             window.dispatchEvent(new Event(changed))
           }}>{label}</button>
       })}

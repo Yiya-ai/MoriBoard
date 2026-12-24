@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {dbName,configChanged} from './profile'
 import localforage from 'localforage'
 import { Drawnix } from '@drawnix/drawnix'
 import {
@@ -26,13 +27,14 @@ import { OnlineLibrary } from './onlineLibrary'
 
 type Props = { board: PlaitBoard; paper: Paper; close: () => void; toast: (s: string) => void }
 type Frame = { id: string; name: string; center: Point; width: number; height: number }
-const db = localforage.createInstance({ name: 'MoriBoard', storeName: 'collections' })
-export async function exportCollections(boardIds: string[]) {
-  const favorites = (await db.getItem<Favorite[]>('favorites')) ?? []
+export const collectionDB=(id?:string)=>localforage.createInstance({ name: dbName(id), storeName: 'collections' })
+const db=collectionDB()
+export async function exportCollections(boardIds: string[],source=db) {
+  const favorites = (await source.getItem<Favorite[]>('favorites')) ?? []
   const frames = await Promise.all(
     boardIds.map(async (boardId) => ({
       boardId,
-      slides: (await db.getItem<Frame[]>('frames:' + boardId)) ?? [],
+      slides: (await source.getItem<Frame[]>('frames:' + boardId)) ?? [],
     })),
   )
   return { favorites, frames: frames.filter((item) => item.slides.length) }
@@ -257,6 +259,7 @@ export function Assets({ board, paper, close, toast }: Props) {
     setReady(false)
     try {
       await db.setItem(isFrame ? key : 'favorites', items)
+      window.dispatchEvent(new Event(configChanged))
       if (isFrame) setFrames(items as Frame[])
       else setFavorites(items as Favorite[])
       setEditing('')
@@ -296,6 +299,7 @@ export function Assets({ board, paper, close, toast }: Props) {
         if (added.length) {
           const next = [...added, ...favorites]
           await db.setItem('favorites', next)
+          window.dispatchEvent(new Event(configChanged))
           setFavorites(next)
           setQuery('')
         }

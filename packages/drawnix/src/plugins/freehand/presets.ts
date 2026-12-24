@@ -1,3 +1,4 @@
+import { preferences } from '../../../../../src/profile.ts'
 import { CLASSIC_COLORS } from '../../constants/color';
 
 export const DEFAULT_FREEHAND_STROKE_WIDTH = 2;
@@ -8,7 +9,7 @@ export const MIN_FREEHAND_STROKE_WIDTH = 1;
 // for precise input without changing the two markers or a chosen width.
 export function writingPreset(preset: FreehandDrawOptions, index: number, classic: boolean) {
   if (classic || index !== 0 || preset.strokeWidth !== DEFAULT_FREEHAND_STROKE_WIDTH ||
-      localStorage.getItem('mori-explicit-fine-width') === '1') return preset;
+      preferences.getItem('mori-explicit-fine-width') === '1') return preset;
   return { ...preset, strokeWidth: 1 };
 }
 

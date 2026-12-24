@@ -85,6 +85,6 @@
 }
 @media (max-width: 620px) {
   .workspace .drawnix .draw-toolbar.App-toolbar {
-    --lg-button-size: min(8.05vw, 35px);
+    --lg-button-size: min(7.35vw, 35px);
   }
 }

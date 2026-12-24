@@ -1,3 +1,4 @@
+import { preferences } from '../../../src/profile.ts'
 // Adapted from Excalidraw components/ColorPicker/{TopPicks,PickerColorList,
 // ShadeList,ColorInput}.tsx, MIT 9743fa54. Plait supplies the selected color.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
@@ -31,7 +32,7 @@ const normalize = (color: string) => {
 }
 function readFavorites(): string[] {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(favoritesKey) || '[]')
+    const saved: unknown = JSON.parse(preferences.getItem(favoritesKey) || '[]')
     if (Array.isArray(saved)) return [...new Set(saved.filter(c=>typeof c==='string' && normalize(c)===c))]
   } catch { /* An unavailable or damaged store should not block color selection. */ }
   return []
@@ -75,7 +76,7 @@ export function ColorPicker({board,label,pickLabel,background,color,onChange,inl
   const storage = 'mori:color-picks:'+label
   const [picks, setPicks] = useState<readonly string[]>(()=>{
     try {
-      const saved = JSON.parse(localStorage.getItem(storage) || 'null')
+      const saved = JSON.parse(preferences.getItem(storage) || 'null')
       if(Array.isArray(saved) && saved.length===defaults.length && new Set(saved).size===saved.length &&
         saved.every(c=>typeof c==='string' && (c==='transparent'||normalize(c)))) return saved
     } catch { /* Browser storage unavailable. */ }
@@ -83,7 +84,7 @@ export function ColorPicker({board,label,pickLabel,background,color,onChange,inl
   })
   function save(next:readonly string[]) {
     setPicks(next)
-    try {localStorage.setItem(storage,JSON.stringify(next))} catch { /* Keep in-memory picks. */ }
+    try {preferences.setItem(storage,JSON.stringify(next))} catch { /* Keep in-memory picks. */ }
   }
   const dnd = useTopPicksDnD<string>({
     enabled:!inline, picks, onPicksChange:save,
@@ -106,7 +107,11 @@ export function ColorPicker({board,label,pickLabel,background,color,onChange,inl
   const root = useRef<HTMLFieldSetElement>(null)
   const { refs, floatingStyles } = useFloating({
     open, placement:'right-start', strategy:'fixed', whileElementsMounted:autoUpdate,
-    middleware:[offset(22),flip(),shift({padding:10,crossAxis:true})],
+    middleware:[offset(22),flip(),shift(({elements})=>{
+      const strip=elements.floating.closest('.tablet-brush')?.querySelector('.quick-ink-strip')
+      const top=strip ? strip.getBoundingClientRect().bottom+8 : 10
+      return {padding:{top,left:10,right:10,bottom:10},crossAxis:true}
+    })],
   })
   useEffect(()=>{
     if (!open || inline) return
@@ -130,7 +135,7 @@ export function ColorPicker({board,label,pickLabel,background,color,onChange,inl
     setFavorites(next)
     if(!next.length) setManaging(false)
     try {
-      localStorage.setItem(favoritesKey,JSON.stringify(next))
+      preferences.setItem(favoritesKey,JSON.stringify(next))
       setSaveError(false)
     } catch { setSaveError(true) }
   }

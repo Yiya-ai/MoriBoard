@@ -1,3 +1,4 @@
+import { preferences } from './profile.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { PlaitBoard } from '@plait/core'
 import { ColorPicker } from '../packages/excalidraw/ui/ColorPicker'
@@ -31,7 +32,7 @@ const isWidth = (n:unknown) => typeof n==='number' && n>=MIN_FREEHAND_STROKE_WID
 
 function readSlots(): Slots {
   try {
-    const saved = JSON.parse(localStorage.getItem(storage) || 'null')
+    const saved = JSON.parse(preferences.getItem(storage) || 'null')
     if (!saved) return defaults
     const valid = (arr:unknown,len:number) => Array.isArray(arr) && arr.length===len && new Set(arr).size===len
     const widths: Slots['widths'] = {}
@@ -73,10 +74,12 @@ type Props = {
   index: number
   change: (patch:Partial<FreehandDrawOptions>)=>void
   applyBase:(preset:FreehandDrawOptions)=>void
+  erasing:boolean
+  resume:()=>void
   settings:(favorites?:boolean)=>void
 }
 
-export function QuickInk({board,mode,current,index,change,applyBase,settings}:Props) {
+export function QuickInk({board,mode,current,index,change,applyBase,settings,erasing,resume}:Props) {
   const favorites = useFavorites()
   const tap = useRef<{id:number;target:HTMLButtonElement;x:number;y:number} | null>(null)
   const [showFavorites,show]=useState(false)
@@ -93,11 +96,12 @@ export function QuickInk({board,mode,current,index,change,applyBase,settings}:Pr
   const matches = (item:Favorite) => item.engine===active && item.strokeWidth===current.strokeWidth &&
     (item.strokeColor?.toLowerCase() || '#1e1e1e')===color && item.variable===mode.variable &&
     item.fill===mode.fill && item.pattern===(mode.ink?.pattern ?? 'solid') && item.straight===!!mode.ink?.straight &&
-    item.opacity===(mode.ink?.opacity ?? Number(localStorage.getItem('mori-brush-opacity') ?? 100)) &&
+    item.opacity===(mode.ink?.opacity ?? Number(preferences.getItem('mori-brush-opacity') ?? 100)) &&
     item.quick===quickWriting(active) &&
     JSON.stringify(item.tip)===JSON.stringify(readTip(active) ?? tipDefaults(active)) &&
     JSON.stringify(item.dynamics)===JSON.stringify(mode.ink?.dynamics ?? readDynamics(mode.classic,true))
   function applyFavorite(item:Favorite) {
+    resume()
     mode.restore(item,index,applyBase)
     show(false)
   }
@@ -121,12 +125,12 @@ export function QuickInk({board,mode,current,index,change,applyBase,settings}:Pr
   function save(next: Slots) {
     setSlots(next)
     try {
-      localStorage.setItem(storage,JSON.stringify(next))
+      preferences.setItem(storage,JSON.stringify(next))
       setError(false)
     } catch { setError(true) }
   }
   function applyWidth(strokeWidth:number) {
-    if (!mode.ink && index===0) localStorage.setItem('mori-explicit-fine-width','1')
+    if (!mode.ink && index===0) preferences.setItem('mori-explicit-fine-width','1')
     change({strokeWidth})
   }
   const awaitingClick=useRef<HTMLButtonElement|null>(null)
@@ -164,14 +168,19 @@ export function QuickInk({board,mode,current,index,change,applyBase,settings}:Pr
     return {
       type:'button' as const, title,
       'aria-label':editing ? '编辑'+title : '快捷'+title,
-      'aria-pressed':editing ? editing.group===group && editing.index===i : selected,
-      ...activate(()=>{show(false);if(editing)edit({group,index:i,initialWidths:widths});else apply()},!editing && group==='pens' && selected),
+      'aria-pressed':editing ? editing.group===group && editing.index===i : !erasing && selected,
+      ...activate(()=>{
+        show(false)
+        if(editing)return edit({group,index:i,initialWidths:widths})
+        resume()
+        apply()
+      },!editing && !erasing && group==='pens' && selected),
     }
   }
 
   return <div ref={root} className="quick-ink">
     <div role="toolbar" aria-label="书写快捷栏" className="quick-ink-strip">
-      {slots.pens.map((pen,i)=><button key={i} {...slot('pens',i,'笔型 '+label(pen),pen===active,()=>pen===active ? settings() : mode.choose(pen))}>
+      {slots.pens.map((pen,i)=><button key={i} {...slot('pens',i,'笔型 '+label(pen),pen===active,()=>pen===active && !erasing ? settings() : mode.choose(pen))}>
         <PenIcon pen={pen}/>
       </button>)}
       <i aria-hidden="true"/>
@@ -188,7 +197,7 @@ export function QuickInk({board,mode,current,index,change,applyBase,settings}:Pr
       <i aria-hidden="true"/>
       {!!favorites.length && !editing && <div className="ink-pinned" role="group" aria-label="常用笔快捷切换">
         {favorites.slice(0,3).map(item=><button type="button" key={item.name} aria-label={'快捷预设 '+item.name}
-          title={item.name+' · '+label(item.engine)+' · '+item.strokeWidth+' px'} aria-pressed={matches(item)}
+          title={item.name+' · '+label(item.engine)+' · '+item.strokeWidth+' px'} aria-pressed={!erasing && matches(item)}
           {...activate(()=>applyFavorite(item))}>
           <PenIcon pen={item.engine}/>
           <small><b>{item.name}</b>{item.strokeWidth} px</small>
@@ -212,7 +221,7 @@ export function QuickInk({board,mode,current,index,change,applyBase,settings}:Pr
       <header><strong>常用笔</strong><button type="button" onClick={()=>show(false)}>关闭</button></header>
       {favorites.length ? <FavoriteList items={favorites} apply={applyFavorite}/> :
         <p>把当前的笔型、颜色和笔触保存为常用笔，就能在这里快速切换。</p>}
-      <footer><button type="button" onClick={()=>settings(true)}>管理常用笔</button></footer>
+      <footer><button type="button" onClick={()=>{show(false);settings(true)}}>管理常用笔</button></footer>
     </section>}
     {editing && <section aria-label="编辑书写快捷栏" className="quick-ink-edit">
       <header><strong>自定义快捷栏</strong><button type="button" onClick={()=>edit(null)}>完成</button></header>

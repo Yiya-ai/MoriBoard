@@ -1,3 +1,4 @@
+import { preferences } from '../../../../../src/profile.ts'
 import {
   PlaitBoard,
   Point,
@@ -173,7 +174,7 @@ export const withFreehandCreate = (board: PlaitBoard) => {
           // The window handlers below also cover unavailable capture.
         }
       }
-      const engine = localStorage.getItem('mori-brush-engine');
+      const engine = preferences.getItem('mori-brush-engine');
       const classic = engine === 'classic';
       const settings = isNib(engine) ? readNib(engine) : undefined;
       straight = !!settings?.straight;
@@ -197,11 +198,11 @@ export const withFreehandCreate = (board: PlaitBoard) => {
         });
         smoother.process([event.clientX,event.clientY], {timestamp:event.timeStamp});
       }
-      const fill = settings?.fill ?? localStorage.getItem('mori-brush-fill');
+      const fill = settings?.fill ?? preferences.getItem('mori-brush-fill');
       if (fill && (fill === 'transparent' || /^#[0-9a-f]{6}$/i.test(fill))) stroke.fill = fill;
-      const opacity = settings?.opacity ?? Number(localStorage.getItem('mori-brush-opacity') ?? 100);
+      const opacity = settings?.opacity ?? Number(preferences.getItem('mori-brush-opacity') ?? 100);
       if (opacity >= 0 && opacity < 100) stroke.opacity = opacity / 100;
-      if (settings ? !settings.variable || settings.pattern !== 'solid' : localStorage.getItem('mori-brush-pressure') === 'constant') {
+      if (settings ? !settings.variable || settings.pattern !== 'solid' : preferences.getItem('mori-brush-pressure') === 'constant') {
         stroke.moriPressure = 'constant';
       } else if (event.pointerType === 'pen' && (event.pressure !== 0.5 || stroke.moriBrush === 'classic')) {
         stroke.pressures = [pressure(event)];
