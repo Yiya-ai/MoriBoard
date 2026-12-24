@@ -59,3 +59,31 @@
   .quick-ink-strip button {width:36px}
   .quick-ink-strip>i {margin:0 2px}
 }
+
+.quick-ink-strip .ink-pinned {display:none}
+@media(min-width:912px) {
+  .quick-ink-strip .ink-pinned {display:flex;gap:2px}
+  .quick-ink-strip .ink-pinned button {
+    width:52px;position:relative;gap:0;padding-bottom:6px;
+    font-variant-numeric:tabular-nums;
+  }
+  .ink-pinned button span {
+    position:absolute;bottom:4px;width:30px;border-radius:4px;
+    box-shadow:inset 0 0 0 1px #8884;
+  }
+  .ink-pinned button[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px var(--primary)}
+}
+.ink-pinned b {display:none}
+@media(min-width:1000px) {
+  .quick-ink-strip .ink-pinned button {width:78px;gap:4px;padding-bottom:0}
+  .ink-pinned button span {bottom:3px;left:5px;width:23px}
+  .ink-pinned button>svg {margin-bottom:5px}
+  .ink-pinned small {width:44px;text-align:left}
+  .ink-pinned b {
+    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:11px;font-weight:500;margin-bottom:1px;
+  }
+}
+.quick-favorites header {margin-bottom:5px}
+.quick-favorites footer button {min-width:100%}
+.quick-favorites .saved-pens .saved-pen button {min-height:44px}

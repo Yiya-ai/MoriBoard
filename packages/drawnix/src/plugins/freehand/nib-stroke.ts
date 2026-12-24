@@ -1,6 +1,5 @@
 import type { Point } from '@plait/core';
-import { getStroke } from 'perfect-freehand';
-import { getSvgPathFromStroke } from './excalidraw-stroke';
+import { inkOutline, getSvgPathFromStroke } from './excalidraw-stroke';
 import { taperedSweep, tipEnvelope, type Tip } from './tip';
 import { normalizeDynamics } from './dynamics';
 import type { Freehand } from './type';
@@ -51,7 +50,8 @@ export function drawNib(group: SVGGElement, element: Freehand, nib: Nib, color: 
   if (!element.points.length) return;
   group.setAttribute('data-mori-nib', nib);
   const { streamline, smoothing, thinning } = normalizeDynamics(false,element.moriDynamics);
-  const points = centerline(element.points, streamline);
+  const adaptive = element.moriInkVersion === 2 && element.moriAdaptiveInk === true;
+  const points = adaptive ? element.points : centerline(element.points, streamline);
   const variable = element.moriPressure !== 'constant';
   const raw = variable && element.pressures?.length === points.length ? element.pressures : undefined;
   const path = (d: string, weight = 0, alpha = 1) => {
@@ -70,7 +70,7 @@ export function drawNib(group: SVGGElement, element: Freehand, nib: Nib, color: 
   };
   const [x,y] = points[0];
   const dot = points.length < 3 && (!points[1] || Math.hypot(points[1][0]-x,points[1][1]-y) < 0.001);
-  const filtered = centerline(points, smoothing);
+  const filtered = adaptive ? points : centerline(points, smoothing);
   let main: SVGPathElement;
   if (dot) {
     main = path('M'+xy(x,y)+'h0.01', width * (raw ? 0.55+raw[0] : 1));
@@ -96,14 +96,14 @@ export function drawNib(group: SVGGElement, element: Freehand, nib: Nib, color: 
       return [a,b,nib === 'fountain' ? pressure * 0.7 + tilt * 0.38 : pressure];
     });
     const brush = nib === 'brush';
-    const outline = getStroke(input, {
+    const outline = inkOutline(input, {
       size:width * (brush ? 1.85 : nib === 'fountain' ? 1.32 : 1),
       simulatePressure:false, thinning:variable ? thinning : 0,
       smoothing, streamline:streamline * 0.55, last:true,
       start:{ taper:brush && variable ? width * 0.9 : 0 },
       end:{ taper:brush && variable ? width * 2.6 : 0 },
       ...(tip ? tipEnvelope(tip,points,width,live) : {}),
-    });
+    },adaptive);
     main = path(getSvgPathFromStroke(outline),0,nib === 'pencil' ? 0.38 : 1);
     if (nib === 'pencil') {
       // Deterministic broken graphite strands, stable through zoom and undo.

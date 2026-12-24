@@ -134,6 +134,7 @@ export async function toExcalidraw(board: PlaitBoard) {
           engine: classic ? 'classic' : 'excalidraw',
           ...(nib ? { nib, pattern: e.moriPattern } : {}),
           ...(tip ? {tip} : {}),
+          ...(e.moriInkVersion === 2 && e.moriAdaptiveInk ? { adaptive: true } : {}),
           ...(e.moriInkVersion === 1 || e.moriInkVersion === 2 ? { version: e.moriInkVersion } : {}),
           thinning: dynamics.thinning, smoothing: dynamics.smoothing,
         } }

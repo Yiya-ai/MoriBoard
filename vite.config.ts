@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
+import { createPenApi } from './pens.mjs'
 import { createRoomApi } from './rooms.mjs'
 
 export default defineConfig({
@@ -7,9 +8,11 @@ export default defineConfig({
     {
       name: 'moriboard-rooms',
       configureServer(server) {
+        server.middlewares.use(createPenApi())
         server.middlewares.use(createRoomApi())
       },
       configurePreviewServer(server) {
+        server.middlewares.use(createPenApi())
         server.middlewares.use(createRoomApi())
       },
     },

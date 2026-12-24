@@ -15,7 +15,7 @@ type Props = {
 }
 
 export function TabletBrush({board,presets,index,select,change}:Props) {
-  const [expanded,setExpanded] = useState(false)
+  const [expanded,setExpanded] = useState<false | 'brush' | 'favorites'>(false)
   const mode = useBrushMode()
   const {variable,fill} = mode
   const pens = mode.ink?.presets ?? presets.map((p,i)=>writingPreset(p,i,mode.classic))
@@ -26,6 +26,7 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
   }
   useEffect(()=>{
     if (!expanded) return
+    if(expanded==='favorites')document.querySelector('.tablet-brush .pen-favorites')?.scrollIntoView({block:'center'})
     function dismiss(e:PointerEvent) {
       if (!(e.target instanceof Element && e.target.closest('.tablet-brush,[data-floating-ui-portal]'))) setExpanded(false)
     }
@@ -40,7 +41,8 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
     }
   },[expanded])
   return <aside className="ex-properties tablet-properties tablet-brush plait-board-attached" aria-label="画笔属性">
-    {!expanded && <QuickInk board={board} mode={mode} current={current} index={index} change={apply} applyBase={change}/>}
+    {!expanded && <QuickInk board={board} mode={mode} current={current} index={index} change={apply} applyBase={change}
+      settings={favorites=>setExpanded(favorites ? 'favorites' : 'brush')}/>}
     <div className="compact-shape-actions" role="toolbar" aria-label="画笔快捷属性" aria-orientation="vertical">
       <div className="compact-stroke" onClick={()=>setExpanded(false)}>
         <ColorPicker board={board} label="描边" color={current.strokeColor || '#1e1e1e'}
@@ -58,8 +60,8 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
             <path d="M3 17C11 -3 13 27 21 6" stroke="currentColor" fill="none" strokeLinecap="round" strokeWidth="2.5"/>}
         </svg>
       </button>
-      <button type="button" className="compact-action-button" aria-label="画笔设置" aria-expanded={expanded}
-        onClick={()=>setExpanded(!expanded)}>
+      <button type="button" className="compact-action-button" aria-label="画笔设置" aria-expanded={!!expanded}
+        onClick={()=>setExpanded(expanded ? false : 'brush')}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>
         </svg>

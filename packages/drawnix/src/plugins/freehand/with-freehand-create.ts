@@ -181,7 +181,10 @@ export const withFreehandCreate = (board: PlaitBoard) => {
       const options = getFreehandDrawOptions(board, precise && !classic && !settings, settings?.presets);
       stroke = createFreehandElement(FreehandShape.feltTipPen, [position(event.clientX,event.clientY)], options);
       stroke.moriDynamics = settings?.dynamics ?? readDynamics(classic, precise);
-      if (event.pointerType === 'pen') stroke.moriInkVersion = quickWriting(engine) ? 2 : 1;
+      if (event.pointerType === 'pen') {
+        stroke.moriInkVersion = quickWriting(engine) ? 2 : 1;
+        if (stroke.moriInkVersion === 2) stroke.moriAdaptiveInk = true;
+      }
       if (settings) {
         stroke.moriNib = settings.nib;
         if (settings.pattern !== 'solid') stroke.moriPattern = settings.pattern;

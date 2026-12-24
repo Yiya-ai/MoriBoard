@@ -201,6 +201,7 @@ export function fromExcalidraw(data: unknown): ImportResult {
           ...(extra.nib === 'ballpoint' && (extra.pattern === 'dotted' || extra.pattern === 'dashed')
             ? { moriPattern: extra.pattern } : {}),
           ...(tip ? {moriTip:tip} : {}),
+          ...(extra.version === 2 && extra.adaptive === true ? { moriAdaptiveInk:true } : {}),
           ...(extra.version === 1 || extra.version === 2 ? { moriInkVersion: extra.version } : {}),
           ...(constant ? { moriPressure: 'constant' } : {}),
           ...(raw.strokeOptions || extra.engine ? { moriDynamics: dynamics } : {}),

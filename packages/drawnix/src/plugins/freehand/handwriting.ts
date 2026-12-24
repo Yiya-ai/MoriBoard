@@ -66,6 +66,54 @@ export function writingPressure(points: Point[], input: number[], smoothing: num
   return output;
 }
 
+// Render-only sampling. Use the neighbouring distances to preserve a steady
+// pressure ramp even when the device batches unevenly spaced Pencil samples.
+export function adaptiveSamples(points: Point[], input: number[] | undefined, smoothing: number, width: number, finished: boolean) {
+  const last = points.length - 1;
+  const pressure = input?.length === points.length ? input : undefined;
+  const contact = finished && pressure?.[last] === 0 ? last - 1 : last;
+  const line: Point[] = [];
+  const forces: number[] | undefined = pressure && [];
+  let outgoingGuard = 0;
+  const radius = Math.max(1, Math.min(2, width * 0.6));
+  let incoming = 0;
+  for (let i = 0; i <= last; i++) {
+    const [x,y] = points[i];
+    const [a,b] = points[i-1] ?? points[i];
+    const [c,d] = points[i+1] ?? points[i];
+    const outgoing = Math.hypot(c-x,d-y);
+    let p = pressure?.[i] ?? 0;
+    if (pressure && smoothing && i && i < contact && incoming && outgoing) {
+      const target = (pressure[i-1]*outgoing + pressure[i+1]*incoming)/(incoming+outgoing);
+      // A genuine accent may be just one sample long. Only fully repair
+      // a zero-pressure dropout flanked by two positive contact samples.
+      const dropout = p === 0 && pressure[i-1] > 0 && pressure[i+1] > 0;
+      const blend = dropout ? Math.min(1,smoothing*2) :
+        smoothing * Math.min(0.32,Math.max(1,width)/(incoming+outgoing));
+      p += blend*(target-p);
+    }
+    // Guard a sparse fold on both sides. Otherwise a midpoint spline can
+    // cut across tens of pixels, even with the smoothing slider at zero.
+    const corner = incoming > 0 && outgoing > 0 &&
+      (x-a)*(c-x)+(y-b)*(d-y) < 0.55*incoming*outgoing;
+    const previous = forces?.[forces.length-1] ?? 0;
+    if (outgoingGuard) {
+      line.push([a+(x-a)*outgoingGuard,b+(y-b)*outgoingGuard]);
+      forces?.push(i > contact ? previous : previous+(p-previous)*outgoingGuard);
+    }
+    if (corner && incoming > radius*3) {
+      const t = radius/incoming;
+      line.push([x+(a-x)*t,y+(b-y)*t]);
+      forces?.push(p+(previous-p)*t);
+    }
+    line.push(points[i]);
+    forces?.push(p);
+    outgoingGuard = corner && outgoing > radius*3 ? radius/outgoing : 0;
+    incoming = outgoing;
+  }
+  return {points:line, pressures:forces};
+}
+
 type Sample = Pick<PointerEvent,'clientX'|'clientY'|'timeStamp'>;
 
 // Preview only. Bound any extrapolation in screen pixels and in time. A

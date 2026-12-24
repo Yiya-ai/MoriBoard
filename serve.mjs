@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { execFile } from 'node:child_process'
+import { createPenApi } from './pens.mjs'
 import { createRoomApi } from './rooms.mjs'
 import { networkInterfaces } from 'node:os'
 
@@ -46,6 +47,7 @@ function ready(actualPort = port) {
   if (process.platform === 'win32' && process.argv.includes('--open'))
     execFile('explorer.exe', [url], { windowsHide: true })
 }
+const pens = createPenApi()
 const rooms = createRoomApi(tablet ? '.mori-data/tablet-rooms' : undefined)
 const server = createServer((req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -56,7 +58,7 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify({ error: '当前服务未启用协作，个人白板可正常使用。' }))
     return
   }
-  return rooms(req, res, () => serveStatic(req, res))
+  return pens(req, res, () => rooms(req, res, () => serveStatic(req, res)))
 })
 async function serveStatic(req, res) {
   const raw = req.url.split('?')[0]

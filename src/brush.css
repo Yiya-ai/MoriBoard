@@ -103,3 +103,26 @@
 @media(max-width:740px) {
   .tablet-brush .quick-ink-strip:has([aria-label="常用笔"]) button {width:33px}
 }
+
+.pen-transfer,.pen-cloud>div,.steady-levels {display:flex;gap:4px;align-items:center}
+.pen-transfer {margin:4px 0;border-block:1px solid var(--edge-color,#ebebf1);padding-block:2px}
+.pen-transfer button,.pen-cloud button,.steady-levels button {
+  display:flex;align-items:center;justify-content:center;gap:5px;flex:1;white-space:nowrap;
+  background:transparent;color:inherit;padding:4px 6px;border:0;border-radius:7px;min-height:34px;touch-action:manipulation
+}
+.pen-transfer button:disabled,.pen-cloud button:disabled {opacity:.48;cursor:default}
+.pen-transfer button:last-child {flex:1.6;color:var(--primary,#5753bd)}
+.steady-levels span {flex:1;padding-left:8px}
+.steady-levels button,.pen-cloud button {background:var(--panel-bg,#f5f5f9)}
+.pen-transfer button:hover,.pen-cloud button:hover,.steady-levels button:hover,
+.steady-levels [aria-pressed=true],.pen-transfer [aria-expanded=true],.pen-cloud>button {
+  color:var(--primary,#5753bd);background:var(--active,#e5e4ff)
+}
+.pen-cloud {border-radius:9px;padding:8px;display:grid;gap:6px;margin-block:6px;background:var(--surface,#f8f8fa)}
+.pen-cloud input {min-width:0;flex:3;width:100%;border:1px solid var(--edge-color,#dedee5);background:var(--panel-bg,#fff);color:inherit;border-radius:6px;padding:6px}
+.pen-cloud small,.pen-favorites>small {color:inherit;opacity:.82;overflow-wrap:anywhere}
+.pen-favorites [role=alert] {color:#d94841}
+@media(pointer:coarse) {
+  .pen-cloud input {font-size:16px}
+  .tablet-brush :is(.pen-cloud,.pen-transfer,.steady-levels) button {min-height:38px}
+}

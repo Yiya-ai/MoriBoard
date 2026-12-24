@@ -8,7 +8,11 @@ import {
 } from '../packages/drawnix/src/plugins/freehand/presets'
 import { nibIcons, type useBrushMode } from './brushSettings'
 import { FavoriteList } from './PenFavorites'
-import { penLabel as label, readFavorites } from './penPresets'
+import { penLabel as label, type Favorite } from './penPresets'
+import { useFavorites } from './favoriteSync'
+import { readDynamics } from '../packages/drawnix/src/plugins/freehand/dynamics'
+import { readTip, tipDefaults } from '../packages/drawnix/src/plugins/freehand/tip'
+import { quickWriting } from '../packages/drawnix/src/plugins/freehand/handwriting'
 import './QuickInk.css'
 
 type Pen = Nib | 'excalidraw' | 'classic'
@@ -69,10 +73,12 @@ type Props = {
   index: number
   change: (patch:Partial<FreehandDrawOptions>)=>void
   applyBase:(preset:FreehandDrawOptions)=>void
+  settings:(favorites?:boolean)=>void
 }
 
-export function QuickInk({board,mode,current,index,change,applyBase}:Props) {
-  const [favorites]=useState(readFavorites)
+export function QuickInk({board,mode,current,index,change,applyBase,settings}:Props) {
+  const favorites = useFavorites()
+  const tap = useRef<{id:number;target:HTMLButtonElement;x:number;y:number} | null>(null)
   const [showFavorites,show]=useState(false)
   const [slots,setSlots] = useState(readSlots)
   const [editing,edit] = useState<Selection | null>(null)
@@ -83,6 +89,18 @@ export function QuickInk({board,mode,current,index,change,applyBase}:Props) {
   const widths = slots.widths[active] ?? (isNib(active)
     ? nibDefaults(active).presets.map(p=>p.strokeWidth) : mode.classic ? [2,6,10] : [1,2,4])
   const open = !!editing || showFavorites
+  // Two saved pens can have the same nib and colour but different pressure curves.
+  const matches = (item:Favorite) => item.engine===active && item.strokeWidth===current.strokeWidth &&
+    (item.strokeColor?.toLowerCase() || '#1e1e1e')===color && item.variable===mode.variable &&
+    item.fill===mode.fill && item.pattern===(mode.ink?.pattern ?? 'solid') && item.straight===!!mode.ink?.straight &&
+    item.opacity===(mode.ink?.opacity ?? Number(localStorage.getItem('mori-brush-opacity') ?? 100)) &&
+    item.quick===quickWriting(active) &&
+    JSON.stringify(item.tip)===JSON.stringify(readTip(active) ?? tipDefaults(active)) &&
+    JSON.stringify(item.dynamics)===JSON.stringify(mode.ink?.dynamics ?? readDynamics(mode.classic,true))
+  function applyFavorite(item:Favorite) {
+    mode.restore(item,index,applyBase)
+    show(false)
+  }
   useEffect(()=>{
     if (!open) return
     const dismiss = (event: PointerEvent) => {
@@ -111,11 +129,35 @@ export function QuickInk({board,mode,current,index,change,applyBase}:Props) {
     if (!mode.ink && index===0) localStorage.setItem('mori-explicit-fine-width','1')
     change({strokeWidth})
   }
-  function activate(invoke:()=>void) {
+  const awaitingClick=useRef<HTMLButtonElement|null>(null)
+  function activate(invoke:()=>void,opensSettings=false) {
+    // Safari may omit click after a stroke. Only accept an actual tap that
+    // started on this button, never a Pencil drag ending over the strip.
+    function moved(e:React.PointerEvent<HTMLButtonElement>) {
+      const start=tap.current
+      if(start && start.id===e.pointerId && Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)tap.current=null
+    }
     return {
-      // Tap after a pen drag can omit click. Use pointerup and retain keyboard clicks.
-      onPointerUp:(e:React.PointerEvent<HTMLButtonElement>)=>{if(e.button===0)invoke()},
-      onClick:(e:React.MouseEvent<HTMLButtonElement>)=>{if(e.detail===0)invoke()},
+      onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{
+        awaitingClick.current=null
+        tap.current=e.button===0 && e.isPrimary ? {id:e.pointerId,target:e.currentTarget,x:e.clientX,y:e.clientY} : null
+      },
+      onPointerMove:moved,
+      onPointerCancel:()=>{tap.current=null},
+      onPointerUp:(e:React.PointerEvent<HTMLButtonElement>)=>{
+        moved(e)
+        const start=tap.current
+        tap.current=null
+        if(e.button!==0 || start?.id!==e.pointerId || start.target!==e.currentTarget)return
+        // Opening the panel unmounts the strip. Wait for the compatibility
+        // click so it cannot land on the newly exposed close button.
+        if(opensSettings)awaitingClick.current=e.currentTarget
+        else invoke()
+      },
+      onClick:(e:React.MouseEvent<HTMLButtonElement>)=>{
+        if(e.detail===0 || awaitingClick.current===e.currentTarget)invoke()
+        awaitingClick.current=null
+      },
     }
   }
   function slot(group:keyof Slots,i:number,title:string,selected:boolean,apply:()=>void) {
@@ -123,13 +165,13 @@ export function QuickInk({board,mode,current,index,change,applyBase}:Props) {
       type:'button' as const, title,
       'aria-label':editing ? '编辑'+title : '快捷'+title,
       'aria-pressed':editing ? editing.group===group && editing.index===i : selected,
-      ...activate(()=>{show(false);if(editing)edit({group,index:i,initialWidths:widths});else apply()}),
+      ...activate(()=>{show(false);if(editing)edit({group,index:i,initialWidths:widths});else apply()},!editing && group==='pens' && selected),
     }
   }
 
   return <div ref={root} className="quick-ink">
     <div role="toolbar" aria-label="书写快捷栏" className="quick-ink-strip">
-      {slots.pens.map((pen,i)=><button key={i} {...slot('pens',i,'笔型 '+label(pen),pen===active,()=>mode.choose(pen))}>
+      {slots.pens.map((pen,i)=><button key={i} {...slot('pens',i,'笔型 '+label(pen),pen===active,()=>pen===active ? settings() : mode.choose(pen))}>
         <PenIcon pen={pen}/>
       </button>)}
       <i aria-hidden="true"/>
@@ -144,12 +186,21 @@ export function QuickInk({board,mode,current,index,change,applyBase}:Props) {
         <small>{n}</small>
       </button>)}
       <i aria-hidden="true"/>
-      {!!favorites.length && <button type="button" aria-label="常用笔" title="常用笔" aria-expanded={showFavorites}
+      {!!favorites.length && !editing && <div className="ink-pinned" role="group" aria-label="常用笔快捷切换">
+        {favorites.slice(0,3).map(item=><button type="button" key={item.name} aria-label={'快捷预设 '+item.name}
+          title={item.name+' · '+label(item.engine)+' · '+item.strokeWidth+' px'} aria-pressed={matches(item)}
+          {...activate(()=>applyFavorite(item))}>
+          <PenIcon pen={item.engine}/>
+          <small><b>{item.name}</b>{item.strokeWidth} px</small>
+          <span style={{background:item.strokeColor || 'currentColor',height:Math.min(6,Math.max(3,item.strokeWidth))}}/>
+        </button>)}
+      </div>}
+      <button type="button" aria-label="常用笔" title="常用笔" aria-expanded={showFavorites}
         {...activate(()=>{edit(null);show(!showFavorites)})}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
           <path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9Z"/>
         </svg>
-      </button>}
+      </button>
       <button aria-label="自定义快捷栏" title="自定义快捷栏" type="button" aria-expanded={!!editing}
         {...activate(()=>{show(false);edit(editing ? null : {group:'pens',index:0})})}>
         <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
@@ -159,7 +210,9 @@ export function QuickInk({board,mode,current,index,change,applyBase}:Props) {
     </div>
     {showFavorites && <section aria-label="常用笔预设" className="quick-ink-edit quick-favorites">
       <header><strong>常用笔</strong><button type="button" onClick={()=>show(false)}>关闭</button></header>
-      <FavoriteList items={favorites} apply={item=>{mode.restore(item,index,applyBase);show(false)}}/>
+      {favorites.length ? <FavoriteList items={favorites} apply={applyFavorite}/> :
+        <p>把当前的笔型、颜色和笔触保存为常用笔，就能在这里快速切换。</p>}
+      <footer><button type="button" onClick={()=>settings(true)}>管理常用笔</button></footer>
     </section>}
     {editing && <section aria-label="编辑书写快捷栏" className="quick-ink-edit">
       <header><strong>自定义快捷栏</strong><button type="button" onClick={()=>edit(null)}>完成</button></header>

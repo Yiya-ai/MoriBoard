@@ -9,7 +9,7 @@ export default defineConfig({
   webServer: built
     ? {
         command: 'node serve.mjs',
-        env: { MORI_HOST: '127.0.0.1', MORI_PORT: '7283', MORI_DATA_DIR: './test-results-rooms-data', MORI_ROOMS: 'on' },
+        env: { MORI_HOST: '127.0.0.1', MORI_PORT: '7283', MORI_DATA_DIR: './test-results-rooms-data', MORI_ROOMS: 'on', MORI_PENS: 'on' },
         url: baseURL,
         timeout: 30000,
       }

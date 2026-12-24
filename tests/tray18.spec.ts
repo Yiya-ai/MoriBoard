@@ -1,0 +1,57 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const button = (page:Page,name:string)=>page.getByRole('button',{name,exact:true}).first()
+test.use({isMobile:true,hasTouch:true,viewport:{width:1024,height:768}})
+test.beforeEach(async({page})=>{
+  await page.goto('/',{waitUntil:'networkidle'})
+  for(const name of ['切换画布','新建画布','空白画布'])await button(page,name).tap()
+  await page.getByTestId('toolbar-freedraw').first().tap()
+})
+
+test('空常用笔可直接管理，重复轻点当前笔打开参数，拖过按钮不会换笔',async({page})=>{
+  await button(page,'常用笔').tap()
+  await button(page,'管理常用笔').tap()
+  await expect(button(page,'保存为常用笔')).toBeInViewport()
+  await button(page,'关闭画笔设置').tap()
+  const pen=button(page,'快捷笔型 钢笔')
+  const pointer={pointerType:'pen',pointerId:47,isPrimary:true,button:0,clientX:220,clientY:90}
+  await pen.dispatchEvent('pointerup',pointer)
+  await expect(pen).toHaveAttribute('aria-pressed','false')
+  await pen.dispatchEvent('pointerdown',pointer)
+  await pen.dispatchEvent('pointermove',{...pointer,clientX:237})
+  await pen.dispatchEvent('pointerup',pointer)
+  await expect(pen).toHaveAttribute('aria-pressed','false')
+  await pen.tap()
+  await expect(pen).toHaveAttribute('aria-pressed','true')
+  await pen.tap()
+  await expect(button(page,'钢笔')).toHaveAttribute('aria-pressed','true')
+  await expect(button(page,'关闭画笔设置')).toBeVisible()
+})
+
+test('横向快捷预设区分同色笔锋，切换后状态跟随，窄屏保留星标入口',async({page})=>{
+  await button(page,'快捷笔型 钢笔').tap()
+  await button(page,'画笔设置').tap()
+  const sharpness=page.getByRole('slider',{name:'笔锋锐度',exact:true}).first()
+  for(const [name,value] of [['圆头','10'],['尖头','90']]){
+    await sharpness.fill(value)
+    await button(page,'保存为常用笔').tap()
+    await page.getByRole('textbox',{name:'预设名称',exact:true}).fill(name)
+    await button(page,'保存预设').tap()
+    await expect(button(page,'使用预设 '+name)).toBeVisible()
+  }
+  await button(page,'关闭画笔设置').tap()
+  const round=button(page,'快捷预设 圆头')
+  const sharp=button(page,'快捷预设 尖头')
+  await expect(sharp).toHaveAttribute('aria-pressed','true')
+  await round.tap()
+  await expect(round).toHaveAttribute('aria-pressed','true')
+  await expect(sharp).toHaveAttribute('aria-pressed','false')
+  await button(page,'快捷颜色 #1971c2').tap()
+  await expect(round).toHaveAttribute('aria-pressed','false')
+  await page.setViewportSize({width:700,height:900})
+  await expect(round).toBeHidden()
+  await button(page,'常用笔').tap()
+  await button(page,'使用预设 圆头').tap()
+  await button(page,'画笔设置').tap()
+  await expect(sharpness).toHaveValue('10')
+})

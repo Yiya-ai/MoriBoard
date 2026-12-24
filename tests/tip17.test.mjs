@@ -46,12 +46,13 @@ test('常用笔容错，坏数据不影响其他笔型及已有预设',()=>{
 test('八种画笔的笔锋参数可往返，旧文件未设置时仍不添加笔锋',async()=>{
   const children=['classic','excalidraw','ballpoint','fountain','pencil','brush','marker','highlighter'].map((engine,i)=>({
     id:'pen'+i,type:'freehand',shape:'feltTipPen',points:[[0,0],[8,4],[16,8]],pressures:[.12,.82,0],
-    strokeWidth:2,moriTip:tipDefaults(engine),moriInkVersion:2,
+    strokeWidth:2,moriTip:tipDefaults(engine),moriInkVersion:2,moriAdaptiveInk:i===0?undefined:true,
     ...(i===0?{moriBrush:'classic'}:i>1?{moriNib:engine}:{})
   }))
   const {data}=await toExcalidraw({children})
   const out=fromExcalidraw(data).children
   assert.deepEqual(out.map(x=>x.moriTip),children.map(x=>x.moriTip))
+  assert.deepEqual(out.map(x=>x.moriAdaptiveInk),children.map(x=>x.moriAdaptiveInk))
   delete data.elements[0].customData.moriBrush.tip
   data.elements[1].customData.moriBrush.tip={...tip,end:-1}
   const legacy=fromExcalidraw(data).children

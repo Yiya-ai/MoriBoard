@@ -8,7 +8,7 @@ import { drawClassic } from './classic-stroke';
 import { normalizeDynamics } from './dynamics';
 import { isNib, smoothPressure } from './nibs';
 import { normalizeTip, respond } from './tip';
-import { steadyPoints, writingPressure } from './handwriting';
+import { adaptiveSamples, steadyPoints, writingPressure } from './handwriting';
 import { drawNib } from './nib-stroke';
 
 export class FreehandGenerator extends Generator<Freehand> {
@@ -64,7 +64,15 @@ export class FreehandGenerator extends Generator<Freehand> {
       return group;
     }
     const tip = element.moriPressure !== 'constant' ? normalizeTip(element.moriTip) : undefined;
-    if (element.moriInkVersion === 2) {
+    const adaptive = element.moriInkVersion === 2 && element.moriAdaptiveInk === true;
+    if (adaptive) {
+      const { smoothing, streamline } = normalizeDynamics(element.moriBrush === 'classic', element.moriDynamics);
+      // Classic already applies streamline while capturing screen coordinates.
+      const amount = element.moriBrush === 'classic' ? smoothing : 1-(1-smoothing)*(1-streamline);
+      const line = steadyPoints(element.points,amount);
+      const values = element.moriPressure === 'constant' ? undefined : element.pressures;
+      element = {...element, ...adaptiveSamples(line,values,smoothing,getStrokeWidthByElement(element),!this.live)};
+    } else if (element.moriInkVersion === 2) {
       const { smoothing } = normalizeDynamics(element.moriBrush === 'classic', element.moriDynamics);
       const { points, pressures } = element;
       element = {
@@ -113,7 +121,7 @@ export class FreehandGenerator extends Generator<Freehand> {
       pressures,
       strokeWidth: getStrokeWidthByElement(element),
       simulatePressure: pressures.length === 0,
-      tip, live:this.live,
+      tip, live:this.live, adaptive,
       strokeOptions: {
         ...normalizeDynamics(false, element.moriDynamics),
         variability: constant ? 'constant' : 'variable',

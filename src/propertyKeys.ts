@@ -45,7 +45,7 @@ function readStyle(board:PlaitBoard,e:PlaitElement) {
     arrow:e.type==='arrow-line'?{source:e.source.marker,target:e.target.marker}:undefined,
     pen:e.type==='freehand'?{
       moriBrush:e.moriBrush,moriPressure:e.moriPressure,moriDynamics:structuredClone(e.moriDynamics),
-      moriTip:structuredClone(e.moriTip),moriNib:e.moriNib,moriPattern:e.moriPattern,moriInkVersion:e.moriInkVersion,fill:e.fill
+      moriTip:structuredClone(e.moriTip),moriNib:e.moriNib,moriPattern:e.moriPattern,moriInkVersion:e.moriInkVersion,moriAdaptiveInk:e.moriAdaptiveInk,fill:e.fill
     }:undefined
   }
 }

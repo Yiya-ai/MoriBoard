@@ -5,6 +5,8 @@
 !tsconfig*.json
 !vite.config.ts
 !rooms.mjs
+!pens.mjs
+!pens.d.mts
 !rooms.d.mts
 !serve.mjs
 !LICENSE

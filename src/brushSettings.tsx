@@ -119,7 +119,7 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink,quick,
       id:'brush-sample', type:'freehand', shape:FreehandShape.feltTipPen,
       points, pressures: variable ? pressures : undefined, ...preset, fill,
       moriBrush: classic ? 'classic' : undefined, moriPressure: variable ? undefined : 'constant',
-      moriTip:tip, moriDynamics: dynamics, moriInkVersion:quick ? 2 : 1, moriNib:ink?.nib,
+      moriTip:tip, moriDynamics: dynamics, moriInkVersion:quick ? 2 : 1, moriAdaptiveInk:quick || undefined, moriNib:ink?.nib,
       moriPattern:ink?.pattern==='solid' ? undefined : ink?.pattern,
     }
     const g = new FreehandGenerator(board).draw(example)
@@ -242,6 +242,12 @@ export function BrushSettings({board,preset,index,width,mode,tablet,applyBase}: 
         </button>
         {fill!=='transparent' && <button type="button" onClick={()=>mode.background('transparent')}>清除填充</button>}
         <button type="button" onClick={reset} title="恢复当前风格、笔宽、压感、不透明度及透明背景">恢复默认</button>
+      </div>
+      <div className="steady-levels" role="group" aria-label="防抖档位">
+        <span>防抖</span>
+        {[20,45,75].map((value,i)=><button type="button" key={value}
+          aria-pressed={Math.round(dynamics.streamline*100)===value}
+          onClick={()=>adjust({...dynamics,streamline:value/100})}>{['低','中','高'][i]}</button>)}
       </div>
       <div className="pen-adjustments">
       <Slider label="描边宽度" value={preset.strokeWidth} min={1} max={24} step={0.25} change={value=>{
