@@ -31,7 +31,7 @@ export function steadyPoints(points: Point[], strength: number): Point[] {
 // Raw pressure remains untouched for editing and interchange. Do not feed the
 // up event's zero into the body of the stroke. Taper by distance, not sample
 // count, so sparse strokes and high-frequency Pencil samples agree.
-export function writingPressure(points: Point[], input: number[], smoothing: number, width: number, finished: boolean) {
+export function writingPressure(points: Point[], input: number[], smoothing: number, width: number, finished: boolean, customTip = false) {
   const last=input.length-1;
   if (last<1) return input;
   const contact=finished && input[last]===0 ? last-1 : last;
@@ -44,6 +44,8 @@ export function writingPressure(points: Point[], input: number[], smoothing: num
     const k=Math.min(1,smoothing*1.6);
     output[i]=p+(median-p)*k;
   }
+  // For configurable nibs, shape the outline once in the renderer.
+  if (customTip) return output;
   // Bound the ramp to each end. A tap or a very short mark stays legible.
   const distance=(i:number)=>Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
   let length=0;

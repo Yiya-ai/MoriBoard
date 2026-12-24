@@ -40,7 +40,7 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
     }
   },[expanded])
   return <aside className="ex-properties tablet-properties tablet-brush plait-board-attached" aria-label="画笔属性">
-    {!expanded && <QuickInk board={board} mode={mode} current={current} index={index} change={apply}/>}
+    {!expanded && <QuickInk board={board} mode={mode} current={current} index={index} change={apply} applyBase={change}/>}
     <div className="compact-shape-actions" role="toolbar" aria-label="画笔快捷属性" aria-orientation="vertical">
       <div className="compact-stroke" onClick={()=>setExpanded(false)}>
         <ColorPicker board={board} label="描边" color={current.strokeColor || '#1e1e1e'}
@@ -72,7 +72,7 @@ export function TabletBrush({board,presets,index,select,change}:Props) {
         <button key={i} type="button" aria-pressed={i===index} aria-label={'画笔预设 '+(i+1)} onClick={()=>select(i)}>
           <span style={{background:preset.strokeColor}}/>{preset.strokeWidth} px
         </button>)}</div>
-      <BrushSettings board={board} tablet preset={current} index={index} mode={mode}
+      <BrushSettings board={board} tablet preset={current} index={index} applyBase={change} mode={mode}
         width={strokeWidth=>change({strokeWidth})}/>
     </Island>}
   </aside>

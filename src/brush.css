@@ -1,5 +1,5 @@
 .brush-settings {font:12px/1.5 'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:var(--ink,#282835)}
-.brush-settings.is-open {width:min(242px,calc(100vw - 32px))}
+.brush-settings.is-open {width:min(272px,calc(100vw - 32px))}
 .brush-controls {display:grid;gap:5px;padding:8px 6px 4px;overflow:auto;overscroll-behavior:contain;max-height:calc(100dvh - 235px)}
 .tablet-brush .brush-controls {padding:9px 1px 0;overflow:visible;max-height:none}
 .brush-settings button {font:inherit;cursor:pointer}
@@ -64,4 +64,42 @@
 }
 @media(max-height:480px) {
   .brush-controls {max-height:calc(100dvh - 208px)}
+}
+.brush-controls .brush-preview {position:sticky;top:0;z-index:2;pointer-events:none}
+.brush-controls,.pen-adjustments {min-width:0}
+.pen-adjustments {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px}
+.pen-adjustments .brush-slider {min-width:0;font-size:12px;white-space:nowrap}
+.pen-adjustments .brush-slider:last-child:nth-child(odd) {grid-column:1/-1}
+.pen-adjustments output {font-size:11px;letter-spacing:-.3px}
+.pen-favorites,.saved-pens {min-width:0}
+.favorite-actions,.favorite-editor,.saved-pen {display:flex;gap:4px;align-items:center}
+.favorite-actions {justify-content:space-between}
+.favorite-actions button,.favorite-editor button,.saved-pen button {
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:34px;border:0;border-radius:7px;
+  padding:4px 7px;color:inherit;background:transparent;font:inherit;cursor:pointer;touch-action:manipulation
+}
+.favorite-actions button:last-child,.favorite-editor button:last-child {
+  background:var(--active,#e5e4ff);color:var(--primary,#5753bd)
+}
+.favorite-actions button:disabled,.favorite-editor button:disabled {opacity:.55;cursor:default}
+.favorite-editor {margin:5px 0}
+.favorite-editor input {padding:6px;flex:1;min-width:0;background:var(--panel-bg);border-radius:6px;border:1px solid var(--edge-color);color:inherit}
+.saved-pens {margin:4px 0;max-height:142px;overflow:auto;overscroll-behavior:contain}
+.quick-favorites .saved-pens {max-height:38dvh}
+.saved-pen button {flex:none;min-width:32px;padding-inline:5px}
+.saved-pen button:first-child {flex:1;min-width:0;justify-content:flex-start;text-align:left}
+.saved-pen button:hover,.favorite-actions button:enabled:hover {background:var(--surface)}
+.saved-pen button span:last-child {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saved-pen small {display:block;color:inherit;opacity:.7;font-size:11px}
+.saved-ink {flex:none;width:16px;height:16px;border:1px solid #9995;border-radius:50%}
+.workspace:is(.dark,.starry) .pen-favorites button {color:inherit}
+@media(pointer:coarse) {
+  .tablet-brush .pen-adjustments .brush-slider {font-size:12px}
+  .tablet-brush .pen-adjustments {column-gap:10px;row-gap:1px}
+  .tablet-brush .brush-controls .pen-adjustments .brush-slider input {height:24px}
+  .tablet-brush .favorite-editor input {font-size:16px}
+  .tablet-brush .favorite-actions button,.tablet-brush .saved-pen button {min-height:38px}
+}
+@media(max-width:740px) {
+  .tablet-brush .quick-ink-strip:has([aria-label="常用笔"]) button {width:33px}
 }

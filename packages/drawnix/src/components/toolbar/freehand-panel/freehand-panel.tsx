@@ -111,6 +111,10 @@ export const FreehandPanel: React.FC<FreehandPickerProps> = ({
       </Stack.Row>
       {showPresets && <BrushSettings board={board} mode={mode}
         preset={presets[activePresetIndex] ?? presets[0]} index={activePresetIndex}
+        applyBase={preset=>{
+          onStrokeColorSelect(activePresetIndex,preset.strokeColor);
+          onStrokeWidthSelect(activePresetIndex,preset.strokeWidth);
+        }}
         width={value=>onStrokeWidthSelect(activePresetIndex,value)}/>}
     </Island>
   );

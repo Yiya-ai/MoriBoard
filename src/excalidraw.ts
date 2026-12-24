@@ -2,6 +2,7 @@ import { normalizeEmbedUrl } from './embedUrl.ts'
 import { fontChoices } from '../packages/react-text/src/fontChoices.ts'
 import { uid } from './uid.ts'
 import { normalizeDynamics } from '../packages/drawnix/src/plugins/freehand/dynamics.ts'
+import { normalizeTip } from '../packages/drawnix/src/plugins/freehand/tip.ts'
 import { isNib } from '../packages/drawnix/src/plugins/freehand/nibs.ts'
 import type { PlaitElement } from '@plait/core'
 
@@ -177,6 +178,7 @@ export function fromExcalidraw(data: unknown): ImportResult {
         const extra = record(metadata) && (metadata.engine === 'classic' || metadata.engine === 'excalidraw')
           ? metadata : {}
         const classic = extra.engine === 'classic'
+        const tip = normalizeTip(extra.tip)
         const constant = options.variability === 'constant'
         const dynamics = normalizeDynamics(classic, {
           streamline: typeof options.streamline === 'number' ? options.streamline : undefined,
@@ -198,6 +200,7 @@ export function fromExcalidraw(data: unknown): ImportResult {
           ...(!classic && isNib(extra.nib) ? { moriNib: extra.nib } : {}),
           ...(extra.nib === 'ballpoint' && (extra.pattern === 'dotted' || extra.pattern === 'dashed')
             ? { moriPattern: extra.pattern } : {}),
+          ...(tip ? {moriTip:tip} : {}),
           ...(extra.version === 1 || extra.version === 2 ? { moriInkVersion: extra.version } : {}),
           ...(constant ? { moriPressure: 'constant' } : {}),
           ...(raw.strokeOptions || extra.engine ? { moriDynamics: dynamics } : {}),

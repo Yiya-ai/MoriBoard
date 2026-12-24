@@ -1,6 +1,7 @@
 import type { Point } from '@plait/core';
 import { getStroke } from 'perfect-freehand';
 import { getSvgPathFromStroke } from './excalidraw-stroke';
+import { taperedSweep, tipEnvelope, type Tip } from './tip';
 import { normalizeDynamics } from './dynamics';
 import type { Freehand } from './type';
 import type { Nib } from './nibs';
@@ -46,7 +47,7 @@ function chisel(points: Point[], widths: number[]) {
   return d;
 }
 
-export function drawNib(group: SVGGElement, element: Freehand, nib: Nib, color: string, width: number) {
+export function drawNib(group: SVGGElement, element: Freehand, nib: Nib, color: string, width: number, tip?:Tip, live=false) {
   if (!element.points.length) return;
   group.setAttribute('data-mori-nib', nib);
   const { streamline, smoothing, thinning } = normalizeDynamics(false,element.moriDynamics);
@@ -79,7 +80,8 @@ export function drawNib(group: SVGGElement, element: Freehand, nib: Nib, color: 
       ? '0.01 ' + width * 2.4 : width * 3.3 + ' ' + width * 2.2);
   } else if (nib === 'marker' || (nib === 'highlighter' && variable)) {
     const widths = filtered.map((_,i) => width * (1 + thinning * ((raw?.[i] ?? 0.5) - 0.5)));
-    main = path(chisel(filtered, widths));
+    const sweep = taperedSweep(filtered,widths,tip,width,live);
+    main = path(chisel(sweep.points,sweep.widths));
     // The short axis leaves a narrow mark even along the exact nib angle.
     path(spine(filtered),width * 0.24);
   } else if (nib === 'highlighter' || (nib === 'ballpoint' && !variable)) {
@@ -100,6 +102,7 @@ export function drawNib(group: SVGGElement, element: Freehand, nib: Nib, color: 
       smoothing, streamline:streamline * 0.55, last:true,
       start:{ taper:brush && variable ? width * 0.9 : 0 },
       end:{ taper:brush && variable ? width * 2.6 : 0 },
+      ...(tip ? tipEnvelope(tip,points,width,live) : {}),
     });
     main = path(getSvgPathFromStroke(outline),0,nib === 'pencil' ? 0.38 : 1);
     if (nib === 'pencil') {

@@ -7,6 +7,7 @@ import { getFreeDrawSvgPath } from './excalidraw-stroke';
 import { drawClassic } from './classic-stroke';
 import { normalizeDynamics } from './dynamics';
 import { isNib, smoothPressure } from './nibs';
+import { normalizeTip, respond } from './tip';
 import { steadyPoints, writingPressure } from './handwriting';
 import { drawNib } from './nib-stroke';
 
@@ -62,6 +63,7 @@ export class FreehandGenerator extends Generator<Freehand> {
       group.appendChild(path);
       return group;
     }
+    const tip = element.moriPressure !== 'constant' ? normalizeTip(element.moriTip) : undefined;
     if (element.moriInkVersion === 2) {
       const { smoothing } = normalizeDynamics(element.moriBrush === 'classic', element.moriDynamics);
       const { points, pressures } = element;
@@ -69,16 +71,19 @@ export class FreehandGenerator extends Generator<Freehand> {
         ...element,
         points: steadyPoints(points,smoothing),
         pressures: pressures?.length === points.length && element.moriPressure !== 'constant'
-          ? writingPressure(points,pressures,smoothing,getStrokeWidthByElement(element),!this.live)
+          ? writingPressure(points,pressures,smoothing,getStrokeWidthByElement(element),!this.live,!!tip)
           : pressures,
       };
     } else if (element.moriInkVersion === 1 && element.pressures?.length === element.points.length) {
       const { smoothing } = normalizeDynamics(element.moriBrush === 'classic', element.moriDynamics);
       element = { ...element, pressures: smoothPressure(element.pressures, smoothing) };
     }
+    if (tip && element.pressures?.length === element.points.length) {
+      element = {...element, pressures: respond(element.pressures,tip.sensitivity,!this.live)};
+    }
     if (element.moriBrush === 'classic') {
       const g = drawClassic(this.board, element.moriPressure === 'constant' && element.pressures
-        ? { ...element, pressures: undefined } : element);
+        ? { ...element, pressures: undefined } : element, tip, this.live);
       g.setAttribute('data-mori-brush', 'classic');
       return g;
     }
@@ -97,7 +102,7 @@ export class FreehandGenerator extends Generator<Freehand> {
       );
     }
     if (isNib(element.moriNib)) {
-      drawNib(group, element, element.moriNib, getStrokeColorByElement(this.board,element), getStrokeWidthByElement(element));
+      drawNib(group, element, element.moriNib, getStrokeColorByElement(this.board,element), getStrokeWidthByElement(element),tip,this.live);
       return group;
     }
     const path = document.createElementNS(ns, 'path');
@@ -108,6 +113,7 @@ export class FreehandGenerator extends Generator<Freehand> {
       pressures,
       strokeWidth: getStrokeWidthByElement(element),
       simulatePressure: pressures.length === 0,
+      tip, live:this.live,
       strokeOptions: {
         ...normalizeDynamics(false, element.moriDynamics),
         variability: constant ? 'constant' : 'variable',

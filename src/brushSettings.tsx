@@ -8,6 +8,9 @@ import { DEFAULT_FREEHAND_PRESETS, type FreehandDrawOptions } from '../packages/
 import { isNib, nibDefaults, nibLabel, nibs, readNib, type Nib, type NibSettings } from '../packages/drawnix/src/plugins/freehand/nibs'
 import { quickWriting, writingKey } from '../packages/drawnix/src/plugins/freehand/handwriting'
 import { hasTouchInput } from '../packages/react-board/src/touch'
+import { readTip, tipDefaults, type Tip } from '../packages/drawnix/src/plugins/freehand/tip'
+import { PenFavorites } from './PenFavorites'
+import type { Favorite } from './penPresets'
 import './brush.css'
 
 export function useBrushMode() {
@@ -24,6 +27,30 @@ export function useBrushMode() {
   return {
     variable:ink ? ink.variable && ink.pattern==='solid' : variable,
     fill:ink?.fill ?? fill, classic:engine==='classic', ink, update,
+    restore(item:Favorite,index:number,applyBase:(preset:FreehandDrawOptions)=>void) {
+      const {engine,strokeColor,strokeWidth,fill,opacity,variable,dynamics,pattern,straight,quick,tip}=item
+      localStorage.setItem('mori-brush-engine',engine)
+      localStorage.setItem('mori-tip-'+engine,JSON.stringify(tip))
+      localStorage.setItem(writingKey(engine),quick?'on':'off')
+      setEngine(engine)
+      if(isNib(engine)){
+        const next=readNib(engine)
+        next.presets[index]={strokeWidth,strokeColor}
+        Object.assign(next,{fill,opacity,variable,dynamics,pattern,straight})
+        localStorage.setItem('mori-nib-'+engine,JSON.stringify(next))
+        setInk(next)
+      }else{
+        setInk(undefined)
+        if(index===0)localStorage.setItem('mori-explicit-fine-width','1')
+        saveDynamics(engine==='classic',dynamics)
+        localStorage.setItem('mori-brush-opacity',String(opacity))
+        localStorage.setItem('mori-brush-pressure',variable?'variable':'constant')
+        localStorage.setItem('mori-brush-fill',fill)
+        setVariable(variable)
+        setFill(fill)
+        applyBase({strokeColor,strokeWidth})
+      }
+    },
     choose(value:Nib|'classic'|'excalidraw') {
       localStorage.setItem('mori-brush-engine',value)
       setEngine(value)
@@ -54,6 +81,7 @@ type Props = {
   preset: FreehandDrawOptions
   index: number
   width: (value: number) => void
+  applyBase: (preset:FreehandDrawOptions)=>void
   mode: ReturnType<typeof useBrushMode>
   tablet?: boolean
 }
@@ -68,7 +96,8 @@ function Slider({label, value, min=0, max=100, step=1, change}:{
   </label>
 }
 
-function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink,quick}:{
+function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink,quick,tip}:{
+  tip?:Tip
   quick: boolean
   ink?: NibSettings
   board: PlaitBoard; preset: FreehandDrawOptions; classic: boolean; variable: boolean
@@ -81,7 +110,7 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink,quick}
     const pressures: number[] = []
     for (let i=0; i<=64; i++) {
       const t = i/64
-      const p = 0.12 + 0.8*Math.sin(t*Math.PI)
+      const p = 0.26 + 0.64*Math.sin(t*Math.PI)
       const point: Point = [12 + 190*t, ink?.straight ? 38-16*t : 30 + 14*Math.sin(t*3.9*Math.PI) + Math.sin(i*2)*0.4]
       const sample = classic ? smoother.process(point, {timestamp:i*9,pressure:variable?p:undefined}) : point
       if (sample) { points.push(sample); pressures.push(p) }
@@ -90,14 +119,14 @@ function Preview({board,preset,classic,variable,fill,dynamics,opacity,ink,quick}
       id:'brush-sample', type:'freehand', shape:FreehandShape.feltTipPen,
       points, pressures: variable ? pressures : undefined, ...preset, fill,
       moriBrush: classic ? 'classic' : undefined, moriPressure: variable ? undefined : 'constant',
-      moriDynamics: dynamics, moriInkVersion:quick ? 2 : 1, moriNib:ink?.nib,
+      moriTip:tip, moriDynamics: dynamics, moriInkVersion:quick ? 2 : 1, moriNib:ink?.nib,
       moriPattern:ink?.pattern==='solid' ? undefined : ink?.pattern,
     }
     const g = new FreehandGenerator(board).draw(example)
     // The sample is decorative and must never be counted as a canvas element.
     g.querySelectorAll('[data-pen-stroke]').forEach(path=>path.removeAttribute('data-pen-stroke'))
     ref.current?.replaceChildren(g)
-  },[board,classic,dynamics,preset,variable,fill,ink,quick])
+  },[board,classic,dynamics,preset,variable,fill,ink,quick,tip])
   return <svg ref={ref} aria-label="笔迹预览" role="img" viewBox="0 0 214 60" style={{opacity:opacity/100}}/>
 }
 
@@ -110,10 +139,17 @@ export const nibIcons: Record<Nib,string> = {
   highlighter:'M5 2h14v9l-3 4H8l-3-4ZM8 15v4h8v-4M4 22h16M5 10h14',
 }
 
-export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
+export function BrushSettings({board,preset,index,width,mode,tablet,applyBase}: Props) {
   const [open,setOpen] = useState(false)
   const {classic,ink} = mode
   const engine = ink?.nib ?? (classic ? 'classic' : 'excalidraw')
+  const [tips,setTips] = useState<Record<string,Tip>>({})
+  const customTip = tips[engine] ?? readTip(engine)
+  const tip = customTip ?? tipDefaults(engine)
+  function adjustTip(next:Tip) {
+    localStorage.setItem('mori-tip-'+engine,JSON.stringify(next))
+    setTips(current=>({...current,[engine]:next}))
+  }
   const [preferences,setPreferences] = useState<Record<string,boolean>>({})
   const quick = preferences[engine] ?? quickWriting(engine)
   function setQuick(enabled:boolean) {
@@ -138,8 +174,18 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
     setOpacity(value)
     localStorage.setItem('mori-brush-opacity',String(value))
   }
+  function restore(item:Favorite) {
+    mode.restore(item,index,applyBase)
+    setPreferences(current=>({...current,[item.engine]:item.quick}))
+    setTips(current=>({...current,[item.engine]:item.tip}))
+    if(!isNib(item.engine)){
+      setDynamics(item.dynamics)
+      setOpacity(item.opacity)
+    }
+  }
   function reset() {
     setQuick(true)
+    adjustTip(tipDefaults(engine))
     if (ink) return mode.update(nibDefaults(ink.nib))
     adjust(defaults(classic,tablet))
     if (index === 0) localStorage.removeItem('mori-explicit-fine-width')
@@ -180,8 +226,12 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
       {ink?.nib==='highlighter' && <button type="button" aria-label="直线标记" className="straight-highlight" aria-pressed={ink.straight}
         onClick={()=>mode.update({straight:!ink.straight})}>直线标记<span>{ink.straight?'开':'关'}</span></button>}
       <div className="brush-preview">
-        <Preview quick={quick && (tablet || hasTouchInput())} board={board} classic={classic} dynamics={dynamics} opacity={opacity} variable={variable} fill={fill} preset={preset} ink={ink}/>
+        <Preview tip={strength && (quick || customTip) ? tip : undefined} quick={quick && (tablet || hasTouchInput())} board={board} classic={classic} dynamics={dynamics} opacity={opacity} variable={variable} fill={fill} preset={preset} ink={ink}/>
       </div>
+      <PenFavorites apply={restore} style={{
+        engine,tip,dynamics,opacity,quick,fill,variable,strokeWidth:preset.strokeWidth,strokeColor:preset.strokeColor,
+        pattern:ink?.pattern??'solid',straight:!!ink?.straight,
+      }}/>
       <button className="straight-highlight" type="button" aria-label="中文快写" aria-pressed={quick}
         title="触控笔书写时稳定笔迹并优化起收笔，关闭可恢复原笔触" onClick={()=>setQuick(!quick)}>
         中文快写<span>{quick?'开':'关'}</span>
@@ -193,6 +243,7 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
         {fill!=='transparent' && <button type="button" onClick={()=>mode.background('transparent')}>清除填充</button>}
         <button type="button" onClick={reset} title="恢复当前风格、笔宽、压感、不透明度及透明背景">恢复默认</button>
       </div>
+      <div className="pen-adjustments">
       <Slider label="描边宽度" value={preset.strokeWidth} min={1} max={24} step={0.25} change={value=>{
         if (ink) return mode.preset(index,{strokeWidth:value})
         if (index === 0) localStorage.setItem('mori-explicit-fine-width','1')
@@ -205,6 +256,14 @@ export function BrushSettings({board,preset,index,width,mode,tablet}: Props) {
         change={value=>adjust({...dynamics,smoothing:value/100})}/>}
       {strength && <Slider label="压感强度" value={Math.round(dynamics.thinning*100)}
         change={value=>adjust({...dynamics,thinning:value/100})}/>}
+      {strength && <>
+        <Slider label="压感灵敏度" value={Math.round(tip.sensitivity*100)} change={v=>adjustTip({...tip,sensitivity:v/100})}/>
+        <Slider label="起笔长度" value={Math.round(tip.start*100)} change={v=>adjustTip({...tip,start:v/100})}/>
+        <Slider label="收笔长度" value={Math.round(tip.end*100)} change={v=>adjustTip({...tip,end:v/100})}/>
+        <Slider label="笔锋锐度" value={Math.round(tip.sharpness*100)} change={v=>adjustTip({...tip,sharpness:v/100})}/>
+      </>}
+      </div>
+      {!variable && <small>打开压感可调节笔锋和起收笔，等宽模式保留原有设置。</small>}
       {classic && variable && <small>{strength?'经典压感仅用于压感笔，鼠标和手指保持等宽。':'经典模式有填充时使用等宽线条。'}</small>}
     </div>}
   </div>

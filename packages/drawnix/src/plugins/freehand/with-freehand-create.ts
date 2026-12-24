@@ -12,6 +12,7 @@ import { Freehand, FreehandShape } from './type';
 import { FreehandGenerator } from './freehand.generator';
 import { FreehandSmoother } from './smoother';
 import { previewLead, quickWriting } from './handwriting';
+import { readTip, tipDefaults } from './tip';
 import { readDynamics } from './dynamics';
 import { isNib, readNib } from './nibs';
 import { isTwoFingerMode } from '@plait-board/react-board';
@@ -201,6 +202,11 @@ export const withFreehandCreate = (board: PlaitBoard) => {
         stroke.moriPressure = 'constant';
       } else if (event.pointerType === 'pen' && (event.pressure !== 0.5 || stroke.moriBrush === 'classic')) {
         stroke.pressures = [pressure(event)];
+      }
+      if (stroke.moriPressure !== 'constant' && (!classic || !stroke.fill || stroke.fill === 'transparent')) {
+        const pen = settings?.nib ?? (classic ? 'classic' : 'excalidraw');
+        const tip = readTip(pen) ?? (stroke.moriInkVersion !== 1 ? tipDefaults(pen) : undefined);
+        if (tip) stroke.moriTip = tip;
       }
       // Mark the contact immediately, without waiting for motion or a lift.
       preview();

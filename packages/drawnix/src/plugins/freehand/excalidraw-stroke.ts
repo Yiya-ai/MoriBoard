@@ -1,6 +1,7 @@
 // Adapted from Excalidraw packages/element/src/shape.ts (9743fa54f920249a594305c9306e8204b6dbeaf7).
 // Copyright (c) 2020 Excalidraw. MIT license, see project third-party notices.
 import { getStroke } from 'perfect-freehand';
+import { tipEnvelope, type Tip } from './tip.ts';
 import { LaserPointer } from './laser-pointer/state.ts';
 
 type ExcalidrawFreeDrawElement = {
@@ -8,6 +9,8 @@ type ExcalidrawFreeDrawElement = {
   pressures: number[];
   simulatePressure: boolean;
   strokeWidth: number;
+  tip?: Tip;
+  live?: boolean;
   strokeOptions?: Partial<import('./dynamics').BrushDynamics> & { variability?: 'constant' | 'variable' };
 };
 const DEFAULT_STROKE_STREAMLINE = 0.5;
@@ -67,6 +70,7 @@ const getVariableWidthFreedrawOutline = (element: ExcalidrawFreeDrawElement): [n
     streamline: getFreedrawStreamline(element),
     easing: (t) => Math.sin((t * Math.PI) / 2), // https://easings.net/#easeOutSine
     last: true,
+    ...(element.tip ? tipEnvelope(element.tip,element.points,element.strokeWidth,element.live) : {}),
   }) as [number, number][];
 };
 

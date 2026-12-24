@@ -2,6 +2,7 @@ import { normalizeEmbedUrl } from './embedUrl.ts'
 import { fontChoices } from '../packages/react-text/src/fontChoices.ts'
 import { uid } from './uid.ts'
 import { defaults, normalizeDynamics } from '../packages/drawnix/src/plugins/freehand/dynamics.ts'
+import { normalizeTip } from '../packages/drawnix/src/plugins/freehand/tip.ts'
 import { isNib } from '../packages/drawnix/src/plugins/freehand/nibs.ts'
 import { seedOf } from '../packages/excalidraw/seed.ts'
 import { type PlaitBoard, type PlaitElement, type Point, getRectangleByElements } from '@plait/core'
@@ -126,11 +127,13 @@ export async function toExcalidraw(board: PlaitBoard) {
       // additional settings as typed extension data for MoriBoard round trips.
       const tuned = dynamics.thinning !== original.thinning || dynamics.smoothing !== original.smoothing
       const nib = isNib(e.moriNib) ? e.moriNib : undefined
-      if (classic || nib || e.moriInkVersion === 2 || (!constant && tuned)) simplified++
-      if (classic || nib || tuned || e.moriInkVersion === 1 || e.moriInkVersion === 2) {
+      const tip = normalizeTip(e.moriTip)
+      if (tip || classic || nib || e.moriInkVersion === 2 || (!constant && tuned)) simplified++
+      if (tip || classic || nib || tuned || e.moriInkVersion === 1 || e.moriInkVersion === 2) {
         line.customData = { moriBrush: {
           engine: classic ? 'classic' : 'excalidraw',
           ...(nib ? { nib, pattern: e.moriPattern } : {}),
+          ...(tip ? {tip} : {}),
           ...(e.moriInkVersion === 1 || e.moriInkVersion === 2 ? { version: e.moriInkVersion } : {}),
           thinning: dynamics.thinning, smoothing: dynamics.smoothing,
         } }

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PlaitBoard } from '@plait/core'
 import { ColorPicker } from '../packages/excalidraw/ui/ColorPicker'
-import { isNib, nibDefaults, nibLabel, nibs, type Nib } from '../packages/drawnix/src/plugins/freehand/nibs'
+import { isNib, nibDefaults, nibs, type Nib } from '../packages/drawnix/src/plugins/freehand/nibs'
 import {
   FREEHAND_STROKE_WIDTH_STEP, MAX_FREEHAND_STROKE_WIDTH, MIN_FREEHAND_STROKE_WIDTH,
   type FreehandDrawOptions,
 } from '../packages/drawnix/src/plugins/freehand/presets'
 import { nibIcons, type useBrushMode } from './brushSettings'
+import { FavoriteList } from './PenFavorites'
+import { penLabel as label, readFavorites } from './penPresets'
 import './QuickInk.css'
 
 type Pen = Nib | 'excalidraw' | 'classic'
@@ -19,7 +21,6 @@ const defaults: Slots = {
   colors: ['#1e1e1e','#e03131','#1971c2','#2f9e44','#ffdb15'],
   widths: {},
 }
-const label = (pen:Pen) => isNib(pen) ? nibLabel(pen) : pen==='classic' ? 'Drawnix 经典' : 'Excalidraw'
 const isColor = (color:unknown): color is string => typeof color==='string' && /^#[\da-f]{6}$/i.test(color)
 const isWidth = (n:unknown) => typeof n==='number' && n>=MIN_FREEHAND_STROKE_WIDTH &&
   n<=MAX_FREEHAND_STROKE_WIDTH && n % FREEHAND_STROKE_WIDTH_STEP===0
@@ -67,9 +68,12 @@ type Props = {
   current: FreehandDrawOptions
   index: number
   change: (patch:Partial<FreehandDrawOptions>)=>void
+  applyBase:(preset:FreehandDrawOptions)=>void
 }
 
-export function QuickInk({board,mode,current,index,change}:Props) {
+export function QuickInk({board,mode,current,index,change,applyBase}:Props) {
+  const [favorites]=useState(readFavorites)
+  const [showFavorites,show]=useState(false)
   const [slots,setSlots] = useState(readSlots)
   const [editing,edit] = useState<Selection | null>(null)
   const [error,setError] = useState(false)
@@ -78,15 +82,15 @@ export function QuickInk({board,mode,current,index,change}:Props) {
   const color = current.strokeColor?.toLowerCase() || '#1e1e1e'
   const widths = slots.widths[active] ?? (isNib(active)
     ? nibDefaults(active).presets.map(p=>p.strokeWidth) : mode.classic ? [2,6,10] : [1,2,4])
-  const open = !!editing
+  const open = !!editing || showFavorites
   useEffect(()=>{
     if (!open) return
     const dismiss = (event: PointerEvent) => {
       if(event.target instanceof Element && !root.current?.contains(event.target) &&
-        !event.target.closest('.excalidraw-eye-dropper-backdrop')) edit(null)
+        !event.target.closest('.excalidraw-eye-dropper-backdrop')) {edit(null);show(false)}
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key==='Escape' && !document.querySelector('.excalidraw-eye-dropper-backdrop')) edit(null)
+      if (event.key==='Escape' && !document.querySelector('.excalidraw-eye-dropper-backdrop')) {edit(null);show(false)}
     }
     window.addEventListener('pointerdown',dismiss,true)
     document.addEventListener('keydown',escape,true)
@@ -119,7 +123,7 @@ export function QuickInk({board,mode,current,index,change}:Props) {
       type:'button' as const, title,
       'aria-label':editing ? '编辑'+title : '快捷'+title,
       'aria-pressed':editing ? editing.group===group && editing.index===i : selected,
-      ...activate(()=>editing ? edit({group,index:i,initialWidths:widths}) : apply()),
+      ...activate(()=>{show(false);if(editing)edit({group,index:i,initialWidths:widths});else apply()}),
     }
   }
 
@@ -140,13 +144,23 @@ export function QuickInk({board,mode,current,index,change}:Props) {
         <small>{n}</small>
       </button>)}
       <i aria-hidden="true"/>
-      <button aria-label="自定义快捷栏" title="自定义快捷栏" type="button" aria-expanded={open}
-        {...activate(()=>edit(editing ? null : {group:'pens',index:0}))}>
+      {!!favorites.length && <button type="button" aria-label="常用笔" title="常用笔" aria-expanded={showFavorites}
+        {...activate(()=>{edit(null);show(!showFavorites)})}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+          <path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9Z"/>
+        </svg>
+      </button>}
+      <button aria-label="自定义快捷栏" title="自定义快捷栏" type="button" aria-expanded={!!editing}
+        {...activate(()=>{show(false);edit(editing ? null : {group:'pens',index:0})})}>
         <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
           <path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h7m4 0h5"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="18" r="2"/>
         </svg>
       </button>
     </div>
+    {showFavorites && <section aria-label="常用笔预设" className="quick-ink-edit quick-favorites">
+      <header><strong>常用笔</strong><button type="button" onClick={()=>show(false)}>关闭</button></header>
+      <FavoriteList items={favorites} apply={item=>{mode.restore(item,index,applyBase);show(false)}}/>
+    </section>}
     {editing && <section aria-label="编辑书写快捷栏" className="quick-ink-edit">
       <header><strong>自定义快捷栏</strong><button type="button" onClick={()=>edit(null)}>完成</button></header>
       <p>点上方的笔、颜色或粗细进行替换</p>

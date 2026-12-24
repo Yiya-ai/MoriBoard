@@ -53,6 +53,7 @@ export type Freehand = PlaitCustomGeometry<typeof FREEHAND_TYPE, Point[], Freeha
   moriNib?: import('./nibs').Nib;
   moriPattern?: 'dashed' | 'dotted';
   moriInkVersion?: 1 | 2;
+  moriTip?: import('./tip').Tip;
   moriPressure?: 'constant';
   moriDynamics?: import('./dynamics').BrushDynamics;
 };
