@@ -1,0 +1,87 @@
+.workspace {
+  --paper-line: #e2e3ed;
+}
+.workspace:is(.dark, .starry) {
+  --paper-line: #ffffff20;
+}
+.workspace:is(.squared, .ruled) .plait-board-container .board-host-svg,
+.paper-sample {
+  background-size: var(--gap) var(--gap);
+}
+.workspace.squared .plait-board-container .board-host-svg,
+.paper-sample.squared {
+  background-image: linear-gradient(var(--paper-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+}
+.workspace.ruled .plait-board-container .board-host-svg,
+.paper-sample.ruled {
+  background-image: linear-gradient(var(--paper-line) 1px, transparent 1px);
+}
+.workspace.studio .mori-ui .pane.paper {
+  top: auto;
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 56px);
+  right: max(var(--edge), env(safe-area-inset-right));
+  width: 254px;
+  border-radius: 12px;
+}
+.paper-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-block: 4px 10px;
+}
+.mori-ui .paper-options button {
+  position: relative;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 5px;
+}
+.mori-ui .paper-options button[aria-pressed=true] {
+  color: #5148c4;
+  background: #eeedff;
+  box-shadow: inset 0 0 0 1px #918aec;
+}
+.paper-options svg {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+.paper-sample {
+  --gap: 12px;
+  --paper-line: #d9daea;
+  width: 100%;
+  height: 46px;
+  border: var(--rim);
+  border-radius: 5px;
+  background-color: white;
+  background-position: center;
+}
+.paper-sample.dotted {
+  background-image: radial-gradient(circle, #a8a9c7 1px, transparent 1.25px);
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 520px) {
+  /* Leave the middle slot free for the Pencil switch. */
+  .workspace.studio .mori-ui .foot .settings.with-paper {
+    display: flex;
+    position: absolute;
+    right: 92px;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    box-shadow: none;
+    background: #ececf4;
+    padding: 0;
+  }
+  .workspace.studio .mori-ui .foot .settings.with-paper button:not(.paper-trigger) {
+    display: none;
+  }
+  .workspace.studio .mori-ui .foot .settings .paper-trigger {
+    width: 36px;
+    height: 36px;
+  }
+  .workspace.studio .mori-ui .foot .paper-trigger.chosen {
+    color: #030064;
+    background: #e0dfff;
+  }
+}

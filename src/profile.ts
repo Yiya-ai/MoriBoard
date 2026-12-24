@@ -9,7 +9,7 @@ export const accountId=typeof window==='undefined'?'':activeId()
 export const dbName=(id=accountId)=>'MoriBoard'+(id?'-'+id:'')
 export const prefKey=(key:string,id=accountId)=>id?'mori@'+id+':'+key:key
 export const configChanged='mori-config-change'
-const allowed=/^mori-(?:quick-ink-v1|toolbar-mode|laser-settings|pen-only|snap|minimap|hints|preference|tool|lang|explicit-fine-width|brush-(?:engine|pressure|fill|opacity)|(?:tip|dynamics|nib|quick-writing)-(?:classic|excalidraw|fountain|brush|ballpoint|pencil|marker|highlighter))$/
+const allowed=/^mori-(?:quick-ink-v1|toolbar-mode|toolbar-layout-(?:full|simple)-v1|paper-style-v1|laser-settings|pen-only|snap|minimap|hints|preference|tool|lang|explicit-fine-width|brush-(?:engine|pressure|fill|opacity)|(?:tip|dynamics|nib|quick-writing)-(?:classic|excalidraw|fountain|brush|ballpoint|pencil|marker|highlighter))$/
 export function syncable(key:string){
   return allowed.test(key)||key==='mori:color-favorites:v1'||key==='mori-favorite-pens-v1'
 }

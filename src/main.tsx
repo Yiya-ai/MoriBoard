@@ -57,6 +57,7 @@ import './style.css'
 import './studio.css'
 import './tablet.css'
 import './ipad.css'
+import { PaperStyles, usePaperStyle } from './PaperStyles'
 
 import { fitTablet } from './fitTablet'
 import { hasTouchInput } from '../packages/react-board/src/touch'
@@ -71,6 +72,7 @@ type Panel =
   | 'library'
   | 'note'
   | 'theme'
+  | 'paper'
   | 'ink'
   | 'rename'
   | 'templates'
@@ -145,6 +147,7 @@ const shortcuts = [
 ]
 function App({ start }: { start: Space }) {
   const [space, setSpace] = useState(start)
+  const paperStyle = usePaperStyle(space.grid)
   const [syncEpoch,resetEditor]=useState(0)
   const [panel, setPanel] = useState<Panel>(null)
   const [status, setStatus] = useState('正在保存')
@@ -640,7 +643,7 @@ function App({ start }: { start: Space }) {
       ref={root}
       className={
         'workspace studio ' +
-        (space.grid ? 'dotted ' : '') +
+        paperStyle + ' ' +
         activeTheme +
         (viewOnly ? ' view-only' : '') +
         (zen ? ' zen' : '') +
@@ -830,7 +833,7 @@ function App({ start }: { start: Space }) {
           </button>
         </div>
         <div className="foot">
-          <div className="dock settings">
+          <div className="dock settings with-paper">
             <button
               aria-label="图形风格"
               title="图形风格"
@@ -840,10 +843,11 @@ function App({ start }: { start: Space }) {
               <Icon name="ink" size={19} />
             </button>
             <button
-              title="切换网格"
-              aria-label="切换网格"
-              className={space.grid ? 'chosen' : ''}
-              onClick={() => commit({ ...space, grid: !space.grid })}
+              title="画布样式 · 点阵、方格、横线"
+              aria-label="画布样式"
+              aria-expanded={panel === 'paper'}
+              className={'paper-trigger' + (space.grid || panel === 'paper' ? ' chosen' : '')}
+              onClick={() => toggle('paper')}
             >
               <Icon name="grid" size={16} />
             </button>
@@ -897,6 +901,7 @@ function App({ start }: { start: Space }) {
                     note: '笔记',
                     help: '快捷键',
                     theme: '画布主题',
+                    paper: '画布样式',
                     ink: '图形风格',
                   }[panel]
                 }
@@ -935,6 +940,7 @@ function App({ start }: { start: Space }) {
                 ['专注模式','Alt Z',()=>setZen(true)],
                 ['缩略图','',toggleMap],
                 ['画布主题','',()=>setPanel('theme')],
+                ['画布样式','',()=>setPanel('paper')],
                 ['图形风格','',()=>setPanel('ink')],
                 ['快捷键与帮助','',()=>setPanel('help')],
               ]}/>}
@@ -968,7 +974,7 @@ function App({ start }: { start: Space }) {
                   <Icon name="plus" />
                   新建画布
                 </button>
-                <ToolbarMode/>
+                <ToolbarMode onCustomize={()=>setPanel(null)}/>
                 <Action icon="more" onClick={()=>setPanel('commands')} hint="Ctrl /">命令面板</Action>
                 <Action icon="mind" onClick={()=>mapFiles('open')}>导入思维导图</Action>
                 <Action icon="search" onClick={find} hint="Ctrl F">查找画布文字</Action>
@@ -1247,6 +1253,18 @@ function App({ start }: { start: Space }) {
                 >
                   删除笔记
                 </Action>
+              </>
+            )}
+            {panel === 'paper' && (
+              <>
+                <PaperStyles value={paperStyle} onSelect={grid => {
+                  if (grid !== space.grid) commit({ ...space, grid })
+                  setPanel(null)
+                }} />
+                <Action icon="grid" hint="Ctrl '" onClick={() => {
+                  commit({ ...space, grid: !space.grid })
+                  setPanel(null)
+                }}>{space.grid ? '隐藏网格' : '显示网格'}</Action>
               </>
             )}
             {panel === 'theme' &&

@@ -17,6 +17,7 @@ interface Props extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onS
 export const IconButton = forwardRef<HTMLButtonElement, Props>(
   ({ icon, checked, keyBindingLabel, className, onSelect, onPointerDown, onPointerUp, ...props }, ref) => {
     const lastPointerTypeRef = useRef<string | null>(null);
+    const deferredTouch = useRef<number | null>(null);
     return (
       <button
         {...props}
@@ -30,11 +31,22 @@ export const IconButton = forwardRef<HTMLButtonElement, Props>(
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           lastPointerTypeRef.current = event.pointerType || null;
+          // Native scrolling cancels the touch before pointerup. Defer tool
+          // activation on a scrollable strip so a swipe keeps the current pen.
+          const strip = event.pointerType === 'touch' && event.currentTarget.closest('.custom-toolbar > .stack');
+          if (strip && strip.scrollWidth > strip.clientWidth) {
+            deferredTouch.current = event.pointerId;
+            return;
+          }
           onPointerDown?.(event.pointerType);
         }}
-        onPointerCancel={() => { lastPointerTypeRef.current = null; }}
+        onPointerCancel={() => { lastPointerTypeRef.current = deferredTouch.current = null; }}
         onPointerUp={(event) => {
           if (event.button !== 0) return;
+          if (deferredTouch.current === event.pointerId) {
+            deferredTouch.current = null;
+            onPointerDown?.(event.pointerType);
+          }
           onPointerUp?.();
           requestAnimationFrame(() => { lastPointerTypeRef.current = null; });
         }}

@@ -10,6 +10,19 @@ async function account(p:Page){
   await button(p,'切换画布').click()
   await button(p,'账号与同步').click()
 }
+const textTool=(p:Page)=>p.locator('.draw-toolbar [aria-keyshortcuts="T"]')
+async function hideText(p:Page,mode:'精简'|'完整'){
+  await button(p,'切换画布').click()
+  await button(p,mode+'工具栏').click()
+  await expect(textTool(p)).toBeVisible()
+  await button(p,'自定义工具栏').click()
+  const dialog=p.getByRole('dialog').filter({has:p.getByRole('button',{name:'完成',exact:true})})
+  await dialog.getByRole('button',{name:'隐藏文字',exact:true}).click()
+  await dialog.getByRole('button',{name:'排序画笔',exact:true}).press('ArrowRight')
+  await dialog.getByRole('button',{name:'完成',exact:true}).click()
+  await expect(dialog).toBeHidden()
+  await expect(textTool(p)).toHaveCount(0)
+}
 async function submit(p:Page,label:string){
   await Promise.all([
     p.waitForEvent('domcontentloaded',{timeout:60000}),
@@ -75,9 +88,11 @@ test('注册带入画布、知识库、常用笔和工具栏，两台设备同�
     await a.getByLabel('预设名称',{exact:true}).fill(pen)
     await button(a,'保存预设').click()
     await expect(button(a,'使用预设 '+pen)).toBeVisible()
-    await button(a,'切换画布').click()
-    await button(a,'精简工具栏').click()
-    await button(a,'账号与同步').click()
+    await button(a,'画布样式').click()
+    await button(a,'方格').click()
+    await saved(a)
+    await hideText(a,'精简')
+    await account(a)
     await signIn(a,true)
 
     await b.goto('/',{waitUntil:'domcontentloaded'})
@@ -86,6 +101,9 @@ test('注册带入画布、知识库、常用笔和工具栏，两台设备同�
     await signIn(b)
     await button(b,'切换画布').click()
     await expect(button(b,'精简工具栏')).toHaveAttribute('aria-pressed','true')
+    await expect(textTool(b)).toHaveCount(0)
+    await expect(b.locator('.workspace')).toHaveClass(/\bsquared\b/)
+    await expect(b.locator('.draw-toolbar [data-testid="toolbar-eraser"] ~ [data-testid="toolbar-freedraw"]')).toHaveCount(1)
     await button(b,board).click()
     await expect(b.locator('.identity strong')).toHaveText(board)
     await expect(await note(b)).toHaveValue(body)
@@ -97,6 +115,10 @@ test('注册带入画布、知识库、常用笔和工具栏，两台设备同�
     await expect(button(b,'高')).toHaveAttribute('aria-pressed','true')
 
     await b.context().setOffline(true)
+    await hideText(b,'完整')
+    await button(b,'切换画布').click()
+    await button(b,'精简工具栏').click()
+    await button(b,'关闭面板').click()
     await create(b,'思维导图',map)
     await expect(b.locator('.element-host')).toContainText('分支主题 1')
     const upload=b.waitForResponse(r=>r.url().endsWith('/api/account/write') && r.ok(),{timeout:45000})
@@ -107,8 +129,11 @@ test('注册带入画布、知识库、常用笔和工具栏，两台设备同�
     await button(b,'关闭面板').click()
     await button(b,'切换画布').click()
     await button(b,'完整工具栏').click()
+    await expect(textTool(b)).toHaveCount(0)
     await button(b,'账号与同步').click()
     await submit(b,'退出登录')
+    await expect(textTool(b)).toBeVisible()
+    await expect(b.locator('.workspace')).not.toHaveClass(/\bsquared\b/)
     await button(b,'切换画布').click()
     await expect(button(b,'完整工具栏')).toHaveAttribute('aria-pressed','true')
     await expect(button(b,map)).toHaveCount(0)
@@ -127,6 +152,7 @@ test('注册带入画布、知识库、常用笔和工具栏，两台设备同�
     await button(a,'关闭面板').click()
     await button(a,'切换画布').click()
     await expect(button(a,'完整工具栏')).toHaveAttribute('aria-pressed','true',{timeout:45000})
+    await expect(textTool(a)).toHaveCount(0,{timeout:45000})
     await button(a,map).click({timeout:45000})
     await expect(a.locator('.element-host')).toContainText('分支主题 1')
     await saved(a)
@@ -135,6 +161,7 @@ test('注册带入画布、知识库、常用笔和工具栏，两台设备同�
     await account(a)
     await synced(a)
     await expect(button(a,'退出登录')).toBeVisible()
+    await expect(textTool(a)).toHaveCount(0)
     await button(a,'关闭面板').click()
     await expect(a.locator('.element-host')).toContainText('分支主题 1')
   } finally {

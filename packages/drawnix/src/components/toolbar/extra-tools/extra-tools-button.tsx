@@ -63,7 +63,7 @@ export const ExtraToolsButton = ({current,tablet,simple,folded,showHand,locked,t
         {tablet && !simple && shapes ? <ShapePicker onPointerUp={(pointer:DrawPointerType)=>{
           onShape(pointer);setAppMenuOpen(false);
         }}/> : <Menu className="mori-more" onSelect={()=>setAppMenuOpen(false)}>
-          <ToolbarMode/>
+          <ToolbarMode onCustomize={()=>setAppMenuOpen(false)}/>
           {(simple || folded || showHand) && <div className="overflow-grid">
             {showHand && <IconButton title="手形工具" aria-label="手形工具" icon={handIcon}
               checked={board.pointer===PlaitPointerType.hand} onSelect={()=>{activate(PlaitPointerType.hand);setAppMenuOpen(false)}}/>}

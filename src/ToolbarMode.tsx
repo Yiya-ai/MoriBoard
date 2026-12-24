@@ -16,10 +16,14 @@ export function useSimpleToolbar() {
   return useSyncExternalStore(subscribe,()=>preferences.getItem(key)==='simple')
 }
 
-export function ToolbarMode() {
+export const customizeToolbar='mori-customize-toolbar'
+export function ToolbarMode({onCustomize}:{onCustomize?:()=>void}) {
   const simple=useSimpleToolbar()
   return <div className="mori-modes" role="group" aria-label="工具栏模式">
-    <span>工具栏</span>
+    <button type="button" className="edit-toolbar" aria-label="自定义工具栏" onClick={()=>{
+      onCustomize?.()
+      window.dispatchEvent(new Event(customizeToolbar))
+    }}>自定义工具栏</button>
     <div>
       {(['simple','full'] as const).map(mode=>{
         const label=mode==='simple'?'精简':'完整'
