@@ -7,6 +7,46 @@ async function blank(p:Page){
   for(const name of ['切换画布','新建画布','空白画布'])await button(p,name).click()
 }
 
+async function expectInkPair(p:Page){
+  const pen=p.getByTestId('toolbar-freedraw')
+  const eraser=p.getByTestId('toolbar-eraser')
+  await expect(pen).toBeInViewport({ratio:.999})
+  await expect(eraser).toBeInViewport({ratio:.999})
+  await expect.poll(async()=>{
+    const [left,right]=await Promise.all([pen.boundingBox(),eraser.boundingBox()])
+    if(!left||!right)return false
+    const gap=right.x-left.x-left.width
+    return gap>=-0.5 && gap<=8 && Math.abs(left.y+left.height/2-right.y-right.height/2)<1
+  },{message:'橡皮应紧挨画笔右侧，中间不插入其他工具',timeout:2500}).toBe(true)
+}
+
+for(const tablet of [false,true]){
+  test.describe(tablet?'平板画笔组合':'桌面画笔组合',()=>{
+    test.use({isMobile:tablet,hasTouch:tablet})
+    test('完整和精简模式下画笔与橡皮始终相邻，可直接互切',async({page:p})=>{
+      await blank(p)
+      const widths=tablet?[1024,768,390,320]:[1440,1120]
+      for(const mode of ['完整','精简']){
+        await p.setViewportSize({width:widths[0],height:820})
+        await button(p,'切换画布').click()
+        await button(p,mode+'工具栏').click()
+        await button(p,'关闭面板').click()
+        for(const width of widths){
+          await p.setViewportSize({width,height:820})
+          await expectInkPair(p)
+        }
+        for(const tool of ['freedraw','eraser','freedraw']){
+          const target=p.getByTestId('toolbar-'+tool)
+          if(tablet)await target.tap()
+          else await target.click()
+          await expect(target).toHaveAttribute('aria-pressed','true')
+          await expectInkPair(p)
+        }
+      }
+    })
+  })
+}
+
 test('桌面紧凑宽度笔和橡皮不互相替换，擦除时可从任一色点恢复书写',async({page:p})=>{
   await p.setViewportSize({width:1120,height:800})
   await blank(p)

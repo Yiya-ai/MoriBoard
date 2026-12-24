@@ -71,7 +71,7 @@ type AppToolButtonProps = {
   key?: PopupKey | 'image' | 'extra-tools';
 };
 
-// Excalidraw Toolbar.tsx order plus Drawnix mind maps and its shape library.
+// Keep writing and erasing adjacent in both visual and keyboard order.
 export const BUTTONS: AppToolButtonProps[] = [
   { icon: handIcon, pointer: PlaitPointerType.hand, titleKey: 'toolbar.hand' },
   { icon: SelectionIcon, pointer: PlaitPointerType.selection, titleKey: 'toolbar.selection', shortcut: 'V' },
@@ -81,9 +81,9 @@ export const BUTTONS: AppToolButtonProps[] = [
   { icon: ArrowIcon, titleKey: 'toolbar.arrow', key: PopupKey.arrow, pointer: ArrowLineShape.straight },
   { icon: LineIcon, pointer: VectorLinePointerType.vectorLine, title: '直线 · 折线双击结束 — L', shortcut: 'L', foldable: true },
   { icon: FreedrawIcon, pointer: FreehandShape.feltTipPen, titleKey: 'toolbar.pen', key: PopupKey.freehand },
+  { icon: EraserIcon, pointer: FreehandShape.eraser, titleKey: 'toolbar.eraser', shortcut: 'E' },
   { icon: TextIcon, pointer: BasicShapes.text, titleKey: 'toolbar.text', shortcut: 'T' },
   { icon: ImageIcon, titleKey: 'toolbar.image', key: 'image', shortcut: '9' },
-  { icon: EraserIcon, pointer: FreehandShape.eraser, titleKey: 'toolbar.eraser', shortcut: 'E' },
   { icon: MindIcon, pointer: MindPointerType.mind, titleKey: 'toolbar.mind', shortcut: 'M' },
   { icon: ShapeIcon, titleKey: 'toolbar.shape', key: PopupKey.shape },
   { icon: ExtraToolsIcon, titleKey: 'toolbar.extraTools', key: 'extra-tools' },
@@ -477,7 +477,7 @@ export const CreationToolbar = ({insertNote}: {insertNote?: () => void}) => {
           const title = button.titleKey ? t(button.titleKey) : button.title || '';
           const pointer = button.pointer;
           if (pointer === FreehandShape.eraser) {
-            return <IconButton key={index} data-testid="toolbar-eraser" className="insert-eraser"
+            return <IconButton key={index} data-testid="toolbar-eraser"
               icon={button.icon} keyBindingLabel="E" aria-keyshortcuts="E 0"
               title={title} aria-label={title} checked={!current && board.pointer===pointer}
               onPointerDown={()=>chooseInkTool(pointer)}/>;
