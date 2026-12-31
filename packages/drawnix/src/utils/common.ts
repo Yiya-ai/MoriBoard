@@ -1,5 +1,4 @@
-import { IS_APPLE, IS_MAC, PlaitBoard, toImage, ToImageOptions } from '@plait/core';
-import { rasterizeBoard } from './font-export';
+import { IS_APPLE, IS_MAC } from '@plait/core';
 import type { ResolutionType } from './utility-types';
 
 export const isPromiseLike = (value: any): value is Promise<ResolutionType<typeof value>> => {
@@ -28,34 +27,6 @@ export const composeEventHandlers = <E>(
   };
 };
 
-export const base64ToBlob = (base64: string) => {
-  const arr = base64.split(',');
-  const fileType = arr[0].match(/:(.*?);/)![1];
-  const bstr = atob(arr[1]);
-  let l = bstr.length;
-  const u8Arr = new Uint8Array(l);
-
-  while (l--) {
-    u8Arr[l] = bstr.charCodeAt(l);
-  }
-  return new Blob([u8Arr], {
-    type: fileType,
-  });
-};
-
-export const boardToImage = (board: PlaitBoard, options: ToImageOptions = {}) => {
-  const render = PlaitBoard.getElementHost(board).querySelector('[data-mori-font]')
-    ? rasterizeBoard
-    : toImage;
-  return render(board, {
-    fillStyle: 'transparent',
-    inlineStyleClassNames: '.extend,.emojis,.text',
-    padding: 20,
-    ratio: 4,
-    ...options,
-  });
-};
-
 export function download(blob: Blob | MediaSource, filename: string) {
   const a = document.createElement('a');
   const url = window.URL.createObjectURL(blob);
@@ -63,7 +34,7 @@ export function download(blob: Blob | MediaSource, filename: string) {
   a.download = filename;
   document.body.append(a);
   a.click();
-  window.URL.revokeObjectURL(url);
+  setTimeout(() => window.URL.revokeObjectURL(url), 30000);
   a.remove();
 }
 

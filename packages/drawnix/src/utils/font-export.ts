@@ -109,20 +109,3 @@ export async function boardToSvg(board: PlaitBoard, options: ToImageOptions) {
   svg.documentElement.prepend(metadata, style);
   return new XMLSerializer().serializeToString(svg);
 }
-
-// Plait's toImage serializes and rasterizes internally. Its SVG clone only
-// contains inline styles, so render the same font-embedded SVG as file export.
-export async function rasterizeBoard(board: PlaitBoard, options: ToImageOptions) {
-  const svg = await boardToSvg(board, { ...options, fillStyle: '' });
-  const image = new Image();
-  image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  await image.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth * (options.ratio ?? 2);
-  canvas.height = image.naturalHeight * (options.ratio ?? 2);
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = options.fillStyle || 'transparent';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/png');
-}

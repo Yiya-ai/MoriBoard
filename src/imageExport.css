@@ -36,6 +36,7 @@
 .export-options output { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums }
 .export-scales, .export-downloads { display: flex; gap: 6px }
 .export-downloads { margin-top: 12px }
+.export-options .pdf-summary { margin: 9px 0; color: #68697e; font-size: 12px; line-height: 1.6 }
 .export-options button:not(.primary) { background: #f4f4fa }
 .export-options button { flex: auto; min-height: 34px }
 .export-options .export-scales button[aria-pressed=true] { color: #030064; background: #e0dfff }

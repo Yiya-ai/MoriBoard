@@ -18,8 +18,8 @@ const color = (v: unknown, fallback: string) =>
     ? v
     : fallback
 
-function pathPoints(raw: unknown, x: number, y: number, angle: number): Point[] | null {
-  if (!Array.isArray(raw) || raw.length < 2 || raw.length > 30000) return null
+function pathPoints(raw: unknown, x: number, y: number, angle: number, ink: boolean): Point[] | null {
+  if (!Array.isArray(raw) || raw.length < (ink ? 1 : 2) || raw.length > 30000) return null
   const points: Point[] = []
   let left = Infinity,
     top = Infinity,
@@ -35,7 +35,8 @@ function pathPoints(raw: unknown, x: number, y: number, angle: number): Point[] 
     bottom = Math.max(bottom, py)
     points.push([px, py])
   }
-  if (left === right && top === bottom) return null
+  // A tap is a valid ink stroke, but not a line or arrow.
+  if (left === right && top === bottom) return ink ? points : null
   if (!angle) return points
   const cx = (left + right) / 2,
     cy = (top + bottom) / 2
@@ -156,7 +157,7 @@ export function fromExcalidraw(data: unknown): ImportResult {
       degraded.add(id)
     }
     if (type === 'freedraw' || type === 'draw' || type === 'line' || type === 'arrow') {
-      const points = pathPoints(raw.points, x, y, angle)
+      const points = pathPoints(raw.points, x, y, angle, type === 'freedraw' || type === 'draw')
       if (!points) return null
       pointCount += points.length
       if (pointCount > 250000) throw new Error('笔迹点数过多，请分批导入')

@@ -94,6 +94,12 @@ export async function toExcalidraw(board: PlaitBoard) {
   }
   function path(e: PlaitElement, pts: Point[], type: string) {
     const [x, y] = pts[0]
+    // Use the same tiny offset as a stationary pen lift. Excalidraw may
+    // discard a zero-size object, so only adjust the exported point list.
+    if (type === 'freedraw' && pts.every(p => p[0] === x && p[1] === y)) {
+      pts = pts.slice()
+      pts[Math.max(1, pts.length - 1)] = [x + 0.0001, y + 0.0001]
+    }
     const xs = pts.map((p) => p[0]),
       ys = pts.map((p) => p[1])
     const line = item(
@@ -118,7 +124,7 @@ export async function toExcalidraw(board: PlaitBoard) {
       endArrowhead: type === 'arrow' ? 'arrow' : null,
     })
     if (type === 'freedraw') {
-      const pressures = e.pressures?.length === pts.length ? e.pressures : []
+      const pressures = e.pressures && e.pressures.length === e.points?.length ? e.pressures : []
       const classic = e.moriBrush === 'classic'
       const dynamics = normalizeDynamics(classic, e.moriDynamics)
       const original = defaults(false)
@@ -144,7 +150,7 @@ export async function toExcalidraw(board: PlaitBoard) {
           variability: constant || (classic && !pressures.length) ? 'constant' : 'variable',
           streamline: dynamics.streamline,
         },
-        pressures,
+        pressures: pressures.length === 1 ? [pressures[0], pressures[0]] : pressures,
         simulatePressure: !pressures.length,
         backgroundColor: e.fill || 'transparent',
         fillStyle: e.moriFill || 'solid',

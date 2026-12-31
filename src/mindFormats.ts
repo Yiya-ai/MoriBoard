@@ -124,7 +124,7 @@ export function asOutline(roots:Topic[],markdown:boolean,depth=0):string {
   return roots.map(t=>{
     const prefix=markdown ? (depth?'  '.repeat(depth-1)+'- ':'# ') : '\t'.repeat(depth)
     const task=markdown && t.done!==undefined ? (t.done?'[x] ':'[ ] ') : ''
-    return prefix+task+t.title.replace(/[\r\n]+/g,' ')+
+    return prefix+task+(t.title.replace(/[\r\n]+/g,' ').trim() || '未命名主题')+
       (t.children.length?'\n'+asOutline(t.children,markdown,depth+1):'')
   }).join('\n')
 }

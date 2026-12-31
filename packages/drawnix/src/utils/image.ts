@@ -1,16 +1,13 @@
 import { getSelectedElements, PlaitBoard } from '@plait/core';
-import { boardToSvg } from './font-export';
-import { base64ToBlob, boardToImage, download } from './common';
+import { asSvg, rasterize, snapshot } from './board-snapshot';
+import { download } from './common';
 import { fileOpen } from '../data/filesystem';
 import { IMAGE_MIME_TYPES } from '../constants';
 import { insertImage } from '../data/image';
-import { getBackgroundColor } from './color';
-import { TRANSPARENT } from '../constants/color';
 import type { DrawnixBoard } from '../hooks/use-drawnix';
 import { i18nInsidePlaitHook, type Translations } from '../i18n';
 
 type ClipboardImageFormat = 'svg' | 'png';
-type ExportElements = ReturnType<typeof getSelectedElements>;
 
 const CLIPBOARD_MIME_TYPES: Record<ClipboardImageFormat, string> = {
   svg: 'image/svg+xml',
@@ -49,21 +46,6 @@ export const canCopySelectionAs = (format: ClipboardImageFormat) => {
   return format === 'png';
 };
 
-const writeBlobToClipboard = async (
-  format: ClipboardImageFormat,
-  blob: Blob | null,
-  fallbackPngBlob?: Blob | null
-) => {
-  if (!blob || !hasClipboardWriteSupport()) {
-    return;
-  }
-  const item: Record<string, Blob> = { [CLIPBOARD_MIME_TYPES[format]]: blob };
-  if (fallbackPngBlob) {
-    item[CLIPBOARD_MIME_TYPES.png] = fallbackPngBlob;
-  }
-  await navigator.clipboard.write([new ClipboardItem(item)]);
-};
-
 const showCopySuccessToast = (
   board: PlaitBoard,
   format: ClipboardImageFormat,
@@ -78,91 +60,32 @@ const showCopySuccessToast = (
   });
 };
 
-const getSvgBlob = async (board: PlaitBoard, isTransparent: boolean, elements?: ExportElements) => {
-  const backgroundColor = getBackgroundColor(board) || 'white';
-  const fillStyle = isTransparent ? TRANSPARENT : backgroundColor;
-  const svgData = await boardToSvg(board, {
-    fillStyle,
-    padding: 20,
-    ratio: 4,
-    elements,
-    inlineStyleClassNames: '.plait-text-container',
-    styleNames: ['position'],
-  });
-  return new Blob([svgData], { type: CLIPBOARD_MIME_TYPES.svg });
-};
+async function saveImage(board: PlaitBoard, format: ClipboardImageFormat, title?: string) {
+  const selected = getSelectedElements(board);
+  const transparent = !!(board as DrawnixBoard).appState?.exportTransparent;
+  const preview = await snapshot(board, selected.length ? selected : undefined, transparent);
+  const blob = format === 'svg' ? asSvg(preview) : await rasterize(preview);
+  const name = title ? title.replace(/[\\/:*?"<>|]/g, '-') : 'drawnix-' + Date.now();
+  download(blob, name + '.' + format);
+}
 
-const getImageBlob = async (
-  board: PlaitBoard,
-  isTransparent: boolean,
-  elements?: ExportElements
-) => {
-  const backgroundColor = getBackgroundColor(board) || 'white';
-  const imageDataUrl = await boardToImage(board, {
-    elements,
-    fillStyle: isTransparent ? 'transparent' : backgroundColor,
-  });
-  return imageDataUrl ? base64ToBlob(imageDataUrl) : null;
-};
+export const saveAsPng = (board: PlaitBoard, title?: string) => saveImage(board, 'png', title);
+export const saveAsSvg = (board: PlaitBoard, title?: string) => saveImage(board, 'svg', title);
 
-export const saveAsSvg = (board: PlaitBoard) => {
-  const exportTransparent = !!(board as DrawnixBoard).appState?.exportTransparent;
-  const selectedElements = getSelectedElements(board);
-  return getSvgBlob(
-    board,
-    exportTransparent,
-    selectedElements.length > 0 ? selectedElements : undefined
-  ).then((blob) => {
-    const imageName = `drawnix-${new Date().getTime()}.svg`;
-    download(blob, imageName);
-  });
-};
+async function copySelection(board: PlaitBoard, format: ClipboardImageFormat) {
+  const elements = getSelectedElements(board);
+  if (!elements.length || !canCopySelectionAs(format)) return;
+  const transparent = !!(board as DrawnixBoard).appState?.copyTransparent;
+  const preview = snapshot(board, elements, transparent);
+  // WebKit needs clipboard.write during the gesture, before font/image decoding.
+  const data: Record<string, Promise<Blob>> = { 'image/png': preview.then(p => rasterize(p)) };
+  if (format === 'svg') data['image/svg+xml'] = preview.then(asSvg);
+  await navigator.clipboard.write([new ClipboardItem(data)]);
+  showCopySuccessToast(board, format, transparent);
+}
 
-export const saveAsPng = (board: PlaitBoard) => {
-  const exportTransparent = !!(board as DrawnixBoard).appState?.exportTransparent;
-  const selectedElements = getSelectedElements(board);
-  return getImageBlob(
-    board,
-    exportTransparent,
-    selectedElements.length > 0 ? selectedElements : undefined
-  ).then((imageBlob) => {
-    if (imageBlob) {
-      const ext = 'png';
-      const imageName = `drawnix-${new Date().getTime()}.${ext}`;
-      download(imageBlob, imageName);
-    }
-  });
-};
-
-export const copySelectionAsSvg = async (board: PlaitBoard) => {
-  const copyTransparent = !!(board as DrawnixBoard).appState?.copyTransparent;
-  const selectedElements = getSelectedElements(board);
-  if (selectedElements.length === 0) {
-    return;
-  }
-  const [blob, pngBlob] = await Promise.all([
-    getSvgBlob(board, copyTransparent, selectedElements),
-    getImageBlob(board, copyTransparent, selectedElements),
-  ]);
-  await writeBlobToClipboard('svg', blob, pngBlob);
-  showCopySuccessToast(board, 'svg', copyTransparent);
-};
-
-export const copySelectionAsPng = async (board: PlaitBoard) => {
-  const copyTransparent = !!(board as DrawnixBoard).appState?.copyTransparent;
-  const selectedElements = getSelectedElements(board);
-  if (selectedElements.length === 0) {
-    return;
-  }
-  const imageBlob = await getImageBlob(board, copyTransparent, selectedElements);
-  if (!imageBlob) {
-    return;
-  }
-  // The clipboard only gets image/png. The background choice is controlled by
-  // how the image is rendered before writing to the clipboard.
-  await writeBlobToClipboard('png', imageBlob);
-  showCopySuccessToast(board, 'png', copyTransparent);
-};
+export const copySelectionAsPng = (board: PlaitBoard) => copySelection(board, 'png');
+export const copySelectionAsSvg = (board: PlaitBoard) => copySelection(board, 'svg');
 
 export const addImage = async (board: PlaitBoard) => {
   try {

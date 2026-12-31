@@ -39,7 +39,7 @@ import {
   type Paper,
   type Note,
 } from './scene'
-import { writeXmind } from './xmind'
+import { exportMap } from './mindFormats'
 import { store, download, importFile, mapElements, portableBackup } from './storage'
 import { MapFiles } from './MapFiles'
 import { originalBlob } from './originals'
@@ -591,9 +591,8 @@ function App({ start }: { start: Space }) {
   async function exportFile(kind: string) {
     const b = board.current!
     try {
-      const topics = getTopics(b.children)
-      if (kind === 'png') await saveAsPng(b)
-      if (kind === 'svg') await saveAsSvg(b)
+      if (kind === 'png') await saveAsPng(b, current.title)
+      if (kind === 'svg') await saveAsSvg(b, current.title)
       if (kind === 'excalidraw') {
         const { data, simplified } = await toExcalidraw(b)
         download(current.title + '.excalidraw', JSON.stringify(data))
@@ -608,11 +607,12 @@ function App({ start }: { start: Space }) {
         download('森屿工作空间.mori.json', data)
         if (omitted) toast('已备份编辑内容。原文件合计超限，请另存导入原件')
       }
-      if (kind === 'xmind') download(current.title + '.xmind', writeXmind(topics))
-      if (kind === 'md') download(current.title + '.md', markdown(topics))
+      if (kind === 'xmind' || kind === 'md') {
+        download(current.title + '.' + kind, exportMap(kind, getTopics(b.children), current.title))
+      }
       setPanel(null)
     } catch (err) {
-      toast(kind === 'mori' && err instanceof Error ? err.message : '文件导出失败，请检查内容')
+      toast(['mori','xmind','md'].includes(kind) && err instanceof Error ? err.message : '文件导出失败，请检查内容')
     }
   }
   const hasMaps = current.children.some((el) => el.type === 'mind' || el.type === 'mindmap')

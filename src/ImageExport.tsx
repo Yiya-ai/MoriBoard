@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getSelectedElements, type PlaitBoard, type PlaitElement } from '@plait/core'
-import { boardToSvg } from '../packages/drawnix/src/utils/font-export'
-import { getBackgroundColor } from '../packages/drawnix/src/utils/color'
+import { getSelectedElements, type PlaitBoard } from '@plait/core'
+import { snapshot, rasterize, asSvg, maxRasterScale, type Preview } from '../packages/drawnix/src/utils/board-snapshot'
 import { canCopySelectionAs } from '../packages/drawnix/src/utils/image'
 import { Icon } from './icons'
 import { download } from './storage'
+import { boardPdf, type PdfPaper } from './pdfExport'
 import './imageExport.css'
 
 type Props = {
@@ -13,53 +13,8 @@ type Props = {
   close: () => void
   toast: (message: string) => void
 }
-type Preview = { svg: string; url: string; width: number; height: number }
-
-// Use the same Plait snapshot and embedded typefaces for preview, file, and clipboard.
-async function snapshot(board: PlaitBoard, elements: PlaitElement[] | undefined, transparent: boolean) {
-  const source = await boardToSvg(board, {
-    elements, padding: 20, fillStyle: '', inlineStyleClassNames: '.plait-text-container', styleNames: ['position'],
-  })
-  const doc = new DOMParser().parseFromString(source, 'image/svg+xml')
-  const root = doc.documentElement
-  const box = root.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number)
-  if (!box || box.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0) {
-    throw Error('图片边界无效')
-  }
-  // Plait includes the margin in the viewBox but not in width/height. Align
-  // both so a straight horizontal or vertical line can still be exported.
-  const width = Math.ceil(box[2]), height = Math.ceil(box[3])
-  root.setAttribute('width', String(width))
-  root.setAttribute('height', String(height))
-  root.removeAttribute('style')
-  if (!transparent) {
-    const color = getBackgroundColor(board)
-    const rect = doc.createElementNS('http://www.w3.org/2000/svg', 'rect')
-    for (const [i, key] of ['x', 'y', 'width', 'height'].entries()) rect.setAttribute(key, String(box[i]))
-    rect.setAttribute('fill', !color || color === 'transparent' ? '#ffffff' : color)
-    root.prepend(rect)
-  }
-  const svg = new XMLSerializer().serializeToString(doc)
-  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
-  return { svg, url, width, height }
-}
-
-async function rasterize(preview: Preview, scale: number) {
-  const image = new Image()
-  image.src = preview.url
-  await image.decode()
-  const canvas = document.createElement('canvas')
-  canvas.width = preview.width * scale
-  canvas.height = preview.height * scale
-  const context = canvas.getContext('2d')
-  if (!context) throw Error('无法生成画布')
-  context.drawImage(image, 0, 0, canvas.width, canvas.height)
-  return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('PNG 编码失败')), 'image/png')
-  })
-}
-
-function Options({ board, title, close, toast }: Props) {
+function Options({ board, title, close, toast, pdf }: Props & { pdf: boolean }) {
+  const [paper, setPaper] = useState<PdfPaper>('fit')
   const [selection] = useState(() => [...getSelectedElements(board)])
   const frame = selection.length === 1 && selection[0].moriFrame ? selection[0] : undefined
   const [selectedOnly, setSelectedOnly] = useState(!!selection.length)
@@ -79,9 +34,10 @@ function Options({ board, title, close, toast }: Props) {
   }, [board, selectedOnly, selection, transparent])
   const width = (preview?.width ?? 0) * scale
   const height = (preview?.height ?? 0) * scale
-  const oversized = width > 16384 || height > 16384 || width * height > 32_000_000
-  async function save(kind: 'png' | 'svg' | 'copy') {
-    if (!preview || busy || (kind !== 'svg' && oversized)) return
+  const oversized = preview && (matchMedia('(pointer: coarse)').matches
+    ? scale > maxRasterScale(preview) : width > 16384 || height > 16384 || width * height > 32_000_000)
+  async function save(kind: 'png' | 'svg' | 'copy' | 'pdf') {
+    if (!preview || failed || busy || ((kind === 'png' || kind === 'copy') && oversized)) return
     setBusy(true)
     try {
       if (kind === 'copy') {
@@ -89,21 +45,21 @@ function Options({ board, title, close, toast }: Props) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': rasterize(preview, scale) })])
         toast('已复制 PNG 图片')
       } else {
-        const blob = kind === 'svg'
-          ? new Blob([preview.svg], { type: 'image/svg+xml' })
+        const blob = kind === 'pdf' ? await boardPdf(preview, paper) : kind === 'svg'
+          ? asSvg(preview)
           : await rasterize(preview, scale)
         const suffix = selectedOnly ? '-' + (frame?.moriFrame.name || '选区') : ''
         download(title + suffix + '.' + kind, blob)
       }
       close()
     } catch {
-      toast(kind === 'copy' ? '无法写入剪贴板，请下载 PNG' : '导出失败，请降低倍率或缩小选区')
+      toast(kind === 'pdf' ? 'PDF 导出失败，请缩小选区后重试' : kind === 'copy' ? '无法写入剪贴板，请下载 PNG' : '导出失败，请降低倍率或缩小选区')
     } finally {
       setBusy(false)
     }
   }
   return <div className="export-options">
-    <div className="export-preview">
+    <div className="export-preview" aria-busy={busy}>
       {failed ? '预览失败，请重新选择内容' : preview ?
         <img src={preview.url} alt="导出图片预览" onError={() => setFailed(true)}/> : '正在生成预览…'}
     </div>
@@ -113,32 +69,48 @@ function Options({ board, title, close, toast }: Props) {
       {frame ? '仅导出画框（' + frame.moriFrame.name + '）' :
         '仅导出选区' + (selection.length ? '（' + selection.length + '）' : '（未选中）')}
     </label>
-    <label>
-      <input type="checkbox" checked={transparent} disabled={busy} onChange={e => setTransparent(e.target.checked)}/>
-      透明背景
-    </label>
-    <div className="export-size">PNG 倍率 <output>{preview && width + ' × ' + height + ' px'}</output></div>
-    <div className="export-scales" role="group" aria-label="PNG 倍率">
-      {[1, 2, 3, 4].map(n => <button key={n} type="button" disabled={busy} aria-pressed={n === scale}
-        onClick={() => setScale(n)}>{n}×</button>)}
-    </div>
-    {oversized && <p role="status">图片过大，请降低倍率、缩小选区或下载 SVG。</p>}
-    <div className="export-downloads">
-      <button type="button" disabled={!preview || busy || oversized} className="primary" onClick={() => void save('png')}>下载 PNG</button>
-      <button type="button" disabled={!preview || busy} onClick={() => void save('svg')}>下载 SVG</button>
-      {canCopySelectionAs('png') && <button type="button" disabled={!preview || busy || oversized}
-        title="复制 PNG" aria-label="复制 PNG" onClick={() => void save('copy')}><Icon name="dup" size={17}/></button>}
-    </div>
+    {pdf ? <>
+      <div className="export-scales" role="group" aria-label="PDF 纸张">
+        {(['fit', 'a4'] as const).map(size => <button key={size} type="button" disabled={busy}
+          aria-pressed={paper === size} onClick={() => setPaper(size)}>
+          {size === 'fit' ? '适合内容' : 'A4'}
+        </button>)}
+      </div>
+      <p className="pdf-summary">{paper === 'fit' ? '按内容比例生成单页' :
+        (preview && preview.width > preview.height ? 'A4 横向' : 'A4 纵向') + ' · 等比缩放至一页'}，文字以图片保存。</p>
+      <button className="primary wide" type="button" disabled={!preview || failed || busy}
+        onClick={() => void save('pdf')}><Icon name="download"/>{busy ? '正在生成 PDF…' : '下载 PDF'}</button>
+    </> : <>
+      <label>
+        <input type="checkbox" checked={transparent} disabled={busy} onChange={e => setTransparent(e.target.checked)}/>
+        透明背景
+      </label>
+      <div className="export-size">PNG 倍率 <output>{preview && width + ' × ' + height + ' px'}</output></div>
+      <div className="export-scales" role="group" aria-label="PNG 倍率">
+        {[1, 2, 3, 4].map(n => <button key={n} type="button" disabled={busy} aria-pressed={n === scale}
+          onClick={() => setScale(n)}>{n}×</button>)}
+      </div>
+      {oversized && <p role="status">图片过大，请降低倍率、缩小选区或下载 SVG。</p>}
+      <div className="export-downloads">
+        <button type="button" disabled={!preview || failed || busy || oversized} className="primary" onClick={() => void save('png')}>下载 PNG</button>
+        <button type="button" disabled={!preview || failed || busy} onClick={() => void save('svg')}>下载 SVG</button>
+        {canCopySelectionAs('png') && <button type="button" disabled={!preview || failed || busy || oversized}
+          title="复制 PNG" aria-label="复制 PNG" onClick={() => void save('copy')}><Icon name="dup" size={17}/></button>}
+      </div>
+    </>}
   </div>
 }
 
 export function ImageExport(props: Props) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<'image' | 'pdf' | null>(null)
   return <div className="image-export">
-    <button type="button" className="action" aria-expanded={open}
-      disabled={!props.board.children.length} onClick={() => setOpen(!open)}>
-      <Icon name="gallery"/><span>图片导出设置</span><Icon name="down" size={16}/>
-    </button>
-    {open && <Options {...props}/>}
+    {(['image', 'pdf'] as const).map(kind => <div key={kind}>
+      <button type="button" className="action" aria-expanded={open === kind}
+        disabled={!props.board.children.length} onClick={() => setOpen(open === kind ? null : kind)}>
+        <Icon name={kind === 'pdf' ? 'page' : 'gallery'}/>
+        <span>{kind === 'pdf' ? '导出 PDF' : '图片导出设置'}</span><Icon name="down" size={16}/>
+      </button>
+      {open === kind && <Options {...props} pdf={kind === 'pdf'}/>}
+    </div>)}
   </div>
 }

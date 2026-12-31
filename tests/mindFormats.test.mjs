@@ -34,3 +34,11 @@ test('导图格式检查在转换前拒绝有误的子节点、空大纲和超�
   assert.throws(()=>exportMap('smm',many,'目录'),/5000/)
   assert.doesNotThrow(()=>exportMap('opml',many,'目录'))
 })
+
+
+test('空白标题导出非空大纲，可重新导入',()=>{
+  for(const kind of ['txt','md']){
+    const data=exportMap(kind,[{title:'  ',children:[]}],'空白主题')
+    assert.equal(parseOutline(data,kind==='md')[0].title,'未命名主题')
+  }
+})
